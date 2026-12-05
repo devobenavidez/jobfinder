@@ -1,0 +1,18 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Intercambio con el agente (contiene CV y ofertas)
+agent/inbox/
+agent/outbox/
+
+# Local
+.env
+*.local.json

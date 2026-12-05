@@ -1,0 +1,140 @@
+# Decisiones (ADR)
+
+Formato de cada entrada:
+
+```markdown
+## ADR-NNN — [YYYY-MM] Título
+
+**Contexto:** situación que generó la decisión
+**Decisión:** qué se decidió
+**Alternativas consideradas:**
+- Alternativa — por qué se descartó
+**Consecuencias:** trade-offs, deuda que deja
+**Supersedes:** ADR-NNN        ← omitir si no reemplaza nada
+**Feature:** JF-NNN            ← omitir si es fundacional
+**Status:** accepted           ← o `superseded by ADR-NNN`
+```
+
+Un ADR nunca se borra. El reemplazado se marca `Status: superseded by ADR-NNN` y el nuevo declara
+`Supersedes:`. Se escriben con `/odd-adr`.
+
+---
+
+## ADR-001 — [2026-12] ODD ligero en lugar de SDD completo
+
+**Contexto:** el flujo SDD de SVP (`SVP-SPECS`) funciona para un equipo multi-repo con PO, Jira y
+contratos compartidos: 28 skills y ~5.700 líneas de `SKILL.md`. Su propio ADR de *ceremonia
+proporcional* (SVP-202) ya reconoce que la cadena completa se pagaba incluso en cambios pequeños.
+JobFinder es un proyecto personal, un repo, un desarrollador más un agente, sin Jira.
+
+**Decisión:** adoptar los **principios** de ODD con un conjunto mínimo de skills
+(`odd-start`, `odd-build`, `odd-verify`, `odd-close`, `odd-adr`, `add-source`) y cuatro niveles de
+ceremonia (Explorar, Inline, Feature, Contrato) definidos en `CLAUDE.md`.
+
+Lo que **se toma** de SVP, porque es lo que hace confiable el flujo:
+- Nivel de ceremonia por entendimiento / riesgo / resumibilidad, y "ante la duda, sube".
+- Un documento por feature, citado y nunca parafraseado, con enmiendas que se agregan al final.
+- IDs permanentes con supersesión explícita (reglas, ADRs, deuda) y tests nombrados con el ID.
+- Un único gate de verificación con exit codes `0 / 1 / 2` donde `2` nunca es un pase.
+- Cierre que separa **implementado / verificado / pendiente**.
+- Los skills nunca encadenan el siguiente solos; commit/push solo con confirmación.
+- Deuda registrada con ID y podada en cada cierre.
+
+Lo que **se descarta**: Jira y sus guards, submódulo de specs y sincronización entre repos,
+tickets por disciplina, sesión de discovery con roles (PO/Tech Lead), Spectral/oasdiff, ramas
+`feature/`+`subtask/`, índice generado de reglas (se reconsidera si un archivo de reglas pasa de
+~300 líneas), propuestas de migración con aprobación separada (Inline/Feature usan migraciones EF
+normales; una migración destructiva es nivel Contrato).
+
+**Alternativas consideradas:**
+- Copiar los skills de SVP y recortarlos — descartada: arrastran Jira, submódulos y multi-repo en
+  cada paso; recortar deja huecos difíciles de ver.
+- Sin skills, solo CLAUDE.md — descartada: el agente pierde los pasos de verificación y cierre,
+  que es justo donde más valor aporta la disciplina.
+- Instalar la herramienta `gentle-ai` — descartada por la misma razón que en SVP: trae sus propios
+  skills y memoria.
+
+**Consecuencias:** menos ceremonia, pero las invariantes son las mismas que en SVP. Si el proyecto
+crece (más personas, más repos), el camino natural es subir hacia el modelo de SVP, no inventar uno
+tercero.
+**Status:** accepted
+
+---
+
+## ADR-002 — [2026-12] Puertos y adaptadores solo en los bordes
+
+**Contexto:** las fuentes de empleo son muchas, heterogéneas y cambian por su cuenta. El resto del
+sistema (perfiles, ofertas, postulaciones) es CRUD con lógica moderada.
+
+**Decisión:** monolito modular. Puertos y adaptadores únicamente donde hay variabilidad real:
+- `IJobSource` (fuentes de empleo) en `JobFinder.Sources.Abstractions`.
+- `IAgentBridge` (exportar prompt / importar resultado del agente).
+
+Los módulos `Profiles`, `Jobs` y `Applications` se organizan por vertical slices y usan EF Core
+directamente, sin repositorios ni mappers por capa.
+
+**Alternativas consideradas:**
+- Hexagonal completo en todos los módulos — descartada: ceremonia sin variabilidad que la pague.
+- Capas clásicas sin puertos — descartada: cada fuente nueva tocaría el núcleo.
+
+**Consecuencias:** agregar una fuente = un adaptador + fixture + suite de contrato, sin tocar
+módulos. Si algún módulo crece en reglas, se puede extraer un dominio puro sin cambiar los bordes.
+**Status:** accepted
+
+---
+
+## ADR-003 — [2026-12] PostgreSQL en Docker Compose, uso solo local
+
+**Contexto:** se necesita persistencia de perfiles, ofertas, historial y postulaciones, con
+búsqueda de texto y configuración flexible por fuente.
+
+**Decisión:** PostgreSQL en `docker-compose.yml`. `jsonb` para la configuración por fuente y por
+perfil; `tsvector` para buscar en descripciones. Migraciones con EF Core.
+
+**Alternativas consideradas:**
+- SQLite — descartada: sin `jsonb` ni búsqueda de texto equivalentes; el stack del usuario ya es
+  Postgres.
+
+**Consecuencias:** requiere Docker Desktop corriendo. Los tests de integración usan Testcontainers.
+**Status:** accepted
+
+---
+
+## ADR-004 — [2026-12] Sin API de LLM: puente de prompts por archivos
+
+**Contexto:** el usuario no quiere costos de API. Sí quiere análisis de encaje, brechas y cartas
+adaptadas, y ya usa Claude Code.
+
+**Decisión:** la app genera un **prompt determinista** por oferta (misma entrada → mismo prompt,
+con hash y versión de plantilla) que incluye perfil, versión del CV, oferta y un **esquema JSON de
+salida obligatorio**. Se escribe en `agent/inbox/`. Un skill del proyecto procesa el inbox y
+escribe en `agent/outbox/`. La app valida cada resultado contra el esquema y rechaza lo inválido.
+También hay "copiar prompt / pegar resultado" en la UI.
+
+**Alternativas consideradas:**
+- Llamar a la API de Claude — descartada por costo (reconsiderable: el puerto `IAgentBridge`
+  permite agregar un adaptador HTTP sin tocar el resto).
+- Puntaje solo por palabras clave — se mantiene como puntaje base determinista, pero no cubre
+  brechas ni cartas.
+
+**Consecuencias:** el resultado del agente no es reproducible; se guarda junto al hash del prompt
+y la versión de la plantilla para poder comparar.
+**Status:** accepted
+
+---
+
+## ADR-005 — [2026-12] OpenAPI code-first con cliente Angular generado
+
+**Contexto:** un solo repo, un solo desarrollador. El contract-first de SVP existe para coordinar
+equipos y repos distintos.
+
+**Decisión:** la API expone su OpenAPI desde el código (`Microsoft.AspNetCore.OpenApi`); el cliente
+de Angular se genera desde ese documento. `verify.ps1` falla si el cliente generado no coincide con
+la API actual.
+
+**Alternativas consideradas:**
+- Contract-first con YAML escrito a mano — descartada: doble mantenimiento sin otro consumidor.
+
+**Consecuencias:** el contrato HTTP lo define el código; los cambios incompatibles se detectan al
+regenerar el cliente y al compilar Angular.
+**Status:** accepted

@@ -1,0 +1,37 @@
+# Fuentes de empleo
+
+Catálogo de fuentes. **Antes de integrar o cambiar una fuente se revisa su fila.** La columna
+*Términos* se refleja en el `SourceDescriptor` (`RateLimit`, `Attribution`). `/add-source`
+mantiene este archivo.
+
+Estado: `integrada` · `candidata` (probada, sin adaptador) · `descartada` (con motivo).
+Última verificación en vivo de las candidatas: **2026-12-05** (todas respondieron HTTP 200 salvo
+las indicadas).
+
+## Agregadores (búsqueda por palabra clave)
+
+| Id | Endpoint | Key | Campo de apply | Datos útiles | Términos / límites | Estado |
+|---|---|---|---|---|---|---|
+| `himalayas` | `GET https://himalayas.app/jobs/api/search?q=&limit=&offset=` | No (key gratis opcional para más límite) | `applicationLink` | `locationRestrictions` (países, incluye Colombia), `seniority`, salario | Enlace visible de vuelta a Himalayas | candidata |
+| `getonbrd` | `GET https://www.getonbrd.com/api/v0/search/jobs?query=&per_page=` | No | `links.public_url` | `remote_modality`, `min_salary`/`max_salary`; foco LATAM | Pueden limitar o bloquear sin aviso; sin SLA; enlazar con `public_url` | candidata |
+| `jobicy` | `GET https://jobicy.com/api/v2/remote-jobs?count=&geo=&industry=&tag=` | No | `url` | `jobGeo`, `jobLevel`, salario; catálogos `?get=locations`, `?get=industries` | `count` máx. 100 | candidata |
+| `remotive` | `GET https://remotive.com/api/remote-jobs?search=&category=&limit=` | No | `url` | `candidate_required_location`, `salary` | Ofertas con 24 h de retraso; **máx. ~4 llamadas/día**; atribución a Remotive; no republicar en Google Jobs/LinkedIn | candidata |
+| `remoteok` | `GET https://remoteok.com/api?tag=` | No | `url` | tags, salario | **Atribución obligatoria**: enlace *follow* a la oferta en Remote OK y mencionar "Remote OK"; sin logo. Suspenden si no | candidata |
+| `workingnomads` | `GET https://www.workingnomads.com/api/exposed_jobs/` | No | `url` | categoría, ubicación | Feed completo, sin búsqueda | candidata |
+| `hn-hiring` | `GET https://hn.algolia.com/api/v1/search?tags=comment,story_<id>` | No | dentro del texto | Hilo mensual "Who is hiring" | Requiere extraer datos del texto libre | candidata |
+| `arbeitnow` | `GET https://www.arbeitnow.com/api/job-board-api` | No | `url` | flag `remote` | Mayormente presencial en Alemania; términos ambiguos sobre uso | candidata (baja prioridad) |
+| `adzuna` | `GET https://api.adzuna.com/v1/api/jobs/{country}/search/{page}` | Sí, gratis con registro | `redirect_url` | Cobertura EE. UU./Canadá | ~25/min, 250/día, 2.500/mes | candidata (sin probar) |
+| `jsearch` | OpenWebNinja JSearch | Sí | `job_apply_link` | Agrega Google Jobs (LinkedIn, Indeed…) | **200 llamadas/mes** en plan gratis: solo bajo demanda | candidata (sin probar) |
+| `jooble` | `POST https://jooble.org/api/{key}` | Sí, por formulario | `link` | — | ~500 llamadas **en total** por key | candidata (sin probar) |
+| `themuse` | `https://www.themuse.com/api/public/jobs` | — | — | — | Respondió 404 el 2026-12-05 | descartada |
+| `linkedin` / `indeed` (scraping, ej. python-jobspy) | — | — | — | — | Contra sus términos de uso; bloquean IP | descartada |
+
+## ATS por empresa (todas las ofertas de una empresa)
+
+| Id | Endpoint | Key | Campo de apply | Notas | Estado |
+|---|---|---|---|---|---|
+| `greenhouse` | `GET https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true` | No (lectura) | `absolute_url` | `board` = slug de la URL de empleos | candidata |
+| `lever` | `GET https://api.lever.co/v0/postings/{site}?mode=json` | No | `applyUrl` (formulario directo) | Algunas cuentas en `api.eu.lever.co` | candidata |
+| `ashby` | `GET https://api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true` | No | `applyUrl` (formulario directo) | Respetar `isListed=false` | candidata |
+
+Las listas de empresas a vigilar viven en los settings del perfil (no en este archivo).
