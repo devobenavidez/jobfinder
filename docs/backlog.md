@@ -9,7 +9,7 @@ El nivel de ceremonia aquí es **propuesto**; `/odd-start` lo confirma con las t
 |---|---|---|---|---|
 | JF-001 | Esqueleto: solución .NET, Angular, docker-compose, `verify.ps1` operativo | Feature ✔ | — | cerrado (2026-12-06) → [doc](features/JF-001-esqueleto-solucion.md) |
 | JF-002 | Contrato de fuentes: `Sources.Abstractions`, clases base, suite de contrato (incluye options tipadas con `ValidateOnStart`) | Contrato ✔ | JF-001 | cerrado (2026-12-06) → [doc](features/JF-002-contrato-fuentes.md) |
-| JF-003 | Primeras fuentes: Himalayas, Get on Board, Jobicy, Remotive (vía `/add-source`). `/add-source` ya exige (de JF-002): `SRC_001_…` por fuente, `ApplyLinks.Choose` y, en ATS, `ExternalId` con el tablero | — (`/add-source`) | JF-002 | en curso: Himalayas integrada (2026-12-06); faltan Get on Board, Jobicy, Remotive |
+| JF-003 | Primeras fuentes: Himalayas, Get on Board, Jobicy, Remotive (vía `/add-source`). `/add-source` ya exige (de JF-002): `SRC_001_…` por fuente, `ApplyLinks.Choose` y, en ATS, `ExternalId` con el tablero | — (`/add-source`) | JF-002 | en curso: Himalayas y Get on Board integradas (2026-12-06); faltan Jobicy, Remotive. JF-005/JF-006 deben cumplir el refresco y retiro de 24 h de Get on Board (`docs/sources.md`) |
 | JF-004 | Perfiles de búsqueda + wizard Angular (versionados; incluye alias de rutas en `tsconfig`) | Feature | JF-001 | pendiente |
 | JF-005 | Ejecutar búsqueda: elegibilidad por país/región, puntaje explicable, duplicados, "nuevas"; **contador de límite por fuente persistido** (requisito de JF-002) | Feature | JF-003, JF-004 | pendiente |
 | JF-006 | Postulaciones: estados, snapshot, "sin respuesta" a los 21 días, archivar/eliminar | Contrato (datos del usuario) | JF-005 | pendiente |

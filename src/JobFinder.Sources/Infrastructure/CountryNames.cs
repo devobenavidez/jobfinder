@@ -1,14 +1,14 @@
 using System.Collections.Frozen;
 
-namespace JobFinder.Sources.Himalayas;
+namespace JobFinder.Sources.Infrastructure;
 
 /// <summary>
-/// Nombres de país en inglés de <c>locationRestrictions</c> → ISO 3166-1 alfa-2 (SRC-004).
-/// Himalayas no documenta la lista exacta ("full English country names"); la tabla cubre los nombres
-/// cortos ISO 3166 y los alias comunes que usa (<c>South Korea</c>, <c>Turkey</c>, <c>Moldova</c>…).
-/// Un nombre ausente no se adivina: el adaptador lo quita y lo registra (SRC-001).
+/// Nombres de país en inglés → ISO 3166-1 alfa-2 (SRC-004), para las fuentes que dan nombres en vez de
+/// códigos (Himalayas, Get on Board con <c>lang=en</c>). Cubre los nombres cortos ISO 3166 y alias
+/// comunes (<c>South Korea</c>, <c>Turkey</c>, <c>Moldova</c>…). Un nombre ausente no se adivina: el
+/// adaptador lo quita y lo registra (SRC-001).
 /// </summary>
-internal static class HimalayasCountries
+internal static class CountryNames
 {
     private static readonly FrozenDictionary<string, string> ByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {

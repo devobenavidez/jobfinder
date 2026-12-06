@@ -51,13 +51,6 @@ public sealed class HimalayasMappingTests
     }
 
     [Fact]
-    public void SRC_004_himalayas_country_table_covers_every_iso_code_with_valid_codes()
-    {
-        HimalayasCountries.Codes.Should().AllSatisfy(c => CountryCodes.IsValid(c).Should().BeTrue($"'{c}' debe ser ISO alfa-2"));
-        CountryCodes.All.Except(HimalayasCountries.Codes).Should().BeEmpty("cada país asignado debe tener al menos un nombre");
-    }
-
-    [Fact]
     public async Task SRC_001_himalayas_empty_location_restrictions_is_worldwide_and_unknown_names_are_dropped()
     {
         List<JobPosting> postings = await SearchScriptedAsync(

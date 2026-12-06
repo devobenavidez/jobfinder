@@ -75,7 +75,7 @@ public sealed partial class HimalayasSource(SourceDependencies dependencies) : J
             regions,
             Salary(job),
             SeniorityOf(job.Seniority),
-            FromUnix(job.PubDate),
+            UnixTime.FromSeconds(job.PubDate),
             Extra(job));
     }
 
@@ -95,7 +95,7 @@ public sealed partial class HimalayasSource(SourceDependencies dependencies) : J
         var countries = new List<string>(job.LocationRestrictions.Count);
         foreach (string? name in job.LocationRestrictions)
         {
-            string? code = HimalayasCountries.ToCode(name);
+            string? code = CountryNames.ToCode(name);
             if (code is null)
             {
                 LogUnknownCountry(Logger, job.Id, name);
@@ -149,12 +149,6 @@ public sealed partial class HimalayasSource(SourceDependencies dependencies) : J
         return levels.Length == 1 ? levels[0] : null;
     }
 
-    private static DateTimeOffset? FromUnix(long? seconds)
-    {
-        const long min = -62_135_596_800; // DateTimeOffset.MinValue
-        const long max = 253_402_300_799; // DateTimeOffset.MaxValue
-        return seconds is >= min and <= max ? DateTimeOffset.FromUnixTimeSeconds(seconds.Value) : null;
-    }
 
     private static Dictionary<string, string> Extra(HimalayasJob job)
     {
@@ -164,7 +158,7 @@ public sealed partial class HimalayasSource(SourceDependencies dependencies) : J
             extra["employmentType"] = job.EmploymentType.Trim();
         }
 
-        if (FromUnix(job.ExpiryDate) is { } expires)
+        if (UnixTime.FromSeconds(job.ExpiryDate) is { } expires)
         {
             extra["expiresAt"] = expires.ToString("O", CultureInfo.InvariantCulture);
         }

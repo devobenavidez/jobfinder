@@ -1,0 +1,737 @@
+{
+  "data": [
+    {
+      "id": "desarrollador-semi-senior-vue-y-c-net-alluxi-remote-d2a3",
+      "type": "job",
+      "attributes": {
+        "title": "Desarrollador Semi Senior Vue y C# (.NET)",
+        "description_headline": "Requisitos y perfil deseado",
+        "description": "<ul><li>4+ años de experiencia como desarrollador full-stack.</li><li>Experiencia real en producción con Vue 3 (Composition API, Pinia, TypeScript).</li><li>Experiencia real en backend con C# y .NET (.NET 6+; .NET Framework es un plus).</li><li>SQL Server: consultas, stored procedures y Entity Framework.</li><li>Git con flujo de pull requests y code review.</li><li><strong>Inglés conversacional B2 o superior (indispensable)</strong>: participarás en reuniones diarias y demos en inglés. La entrevista final es en inglés.</li><li>Disponibilidad para una sesión técnica en vivo de pair programming.</li><li>Proactividad, buena comunicación y sentido de ownership.</li></ul>",
+        "projects": "<p>En Alluxi creamos productos digitales atractivos, performantes y seguros. Buscamos Desarrolladores Full-Stack Semi Senior para sumarse a uno de nuestros equipos de producto, construyendo y evolucionando una plataforma web de largo plazo.</p><p>Trabajarás con un stack 100% Microsoft: Vue 3 en el frontend, C#/.NET en el backend, SQL Server, Azure DevOps y GitHub, en sprints de 2 semanas con refinamientos, planeaciones, code reviews y demos. La comunicación del equipo es en inglés, por lo que buscamos personas con inglés conversacional.</p>",
+        "functions_headline": "Funciones principales del rol",
+        "functions": "<ul><li>Desarrollar nuevas funcionalidades full-stack con Vue 3 (Composition API, TypeScript) y C#/.NET.</li><li>Construir y mantener APIs REST y lógica de negocio en .NET con SQL Server y Entity Framework.</li><li>Mantener y modernizar código existente (componentes Vue y .NET Framework).</li><li>Estimar historias de usuario y participar en refinamientos, sprint planning, dailies, reviews y demos en inglés.</li><li>Hacer code reviews, escribir pruebas unitarias y colaborar con QA para entregar releases sin bugs.</li><li>Trabajar con Azure DevOps (boards y pipelines) y GitHub.</li></ul>",
+        "benefits_headline": "Beneficios y entorno",
+        "benefits": "<ul><li>Prestaciones de ley y seguro de gastos médicos mayores.</li><li>Horario: lunes a viernes de 9:00 a 6:00 pm (CST).</li><li>Trabajo 100% remoto.</li><li>Beer Friday (salida 5:00 pm).</li><li>Excelente ambiente laboral.</li><li>Oportunidad de crecimiento.</li><li>Seguridad laboral.</li><li>Capacitación constante.</li><li>Apoyo para clases de inglés y certificaciones.</li></ul>",
+        "desirable_headline": "Requisitos deseables",
+        "desirable": "<ul><li>Azure (App Services, Azure AD, Functions, Logic Apps) y Azure DevOps Pipelines.</li><li>Pruebas automatizadas (xUnit, Vitest, Cypress o Playwright).</li><li>Experiencia modernizando sistemas legados.</li><li>Experiencia trabajando en equipos remotos e internacionales.</li></ul>",
+        "remote": true,
+        "remote_modality": "fully_remote",
+        "remote_zone": null,
+        "countries": [
+          "Remote"
+        ],
+        "lang": "lang_not_specified",
+        "category_name": "Programming",
+        "perks": [
+          "remote_full",
+          "health_coverage"
+        ],
+        "min_salary": 1500,
+        "max_salary": 2500,
+        "published_at": 1796053870,
+        "response_time_in_days": {
+          "min": 1,
+          "max": 9
+        },
+        "applications_count": 574,
+        "location_regions": {
+          "data": []
+        },
+        "location_tenants": {
+          "data": []
+        },
+        "location_cities": {
+          "data": []
+        },
+        "modality": {
+          "data": {
+            "id": "1",
+            "type": "modality",
+            "attributes": {
+              "name": "Full time",
+              "locale_key": "full_time"
+            }
+          }
+        },
+        "seniority": {
+          "data": {
+            "id": "3",
+            "type": "seniority",
+            "attributes": {
+              "name": "Semi Senior",
+              "locale_key": "semi_senior"
+            }
+          }
+        },
+        "tags": {
+          "data": [
+            {
+              "id": 5,
+              "type": "tag"
+            },
+            {
+              "id": 53,
+              "type": "tag"
+            },
+            {
+              "id": 91,
+              "type": "tag"
+            },
+            {
+              "id": 135,
+              "type": "tag"
+            },
+            {
+              "id": 259,
+              "type": "tag"
+            },
+            {
+              "id": 267,
+              "type": "tag"
+            },
+            {
+              "id": 837,
+              "type": "tag"
+            },
+            {
+              "id": 1521,
+              "type": "tag"
+            },
+            {
+              "id": 5856,
+              "type": "tag"
+            }
+          ]
+        },
+        "company": {
+          "data": {
+            "id": "alluxi",
+            "type": "company",
+            "attributes": {
+              "name": "Alluxi",
+              "description": "Our mission is simple — to build stunning, performant, and safe digital products for people.\n",
+              "long_description": "",
+              "projects": "<p>Alluxi busca un Arquitecto de Soluciones Senior con visión técnica y capacidad de ejecución para liderar varios proyectos simultáneamente, principalmente orientados a clientes enterprise en USA y México. El rol combina el diseño de arquitecturas sólidas con el desarrollo hands-on cuando la situación lo requiere. El candidato trabajará de forma estrecha con el CEO en propuestas técnicas complejas y será la escalación técnica para los tech leads distribuidos entre México y Argentina. Se trabajará en sectores como healthcare, fintech y educación, con un enfoque en la entrega de soluciones escalables y seguras, apoyando en la definición de costos, alcances y plazos, y promoviendo buenas prácticas de código y arquitectura en múltiples proyectos.</p>",
+              "benefits": "<ul><li>Prestaciones de Ley</li><li>Lunes a Viernes de 9:00 a 6:00pm (CST)</li><li>Beer Friday (Salida 5:00pm)</li><li>Excelente ambiente laboral</li><li>Oportunidad de crecimiento</li><li>Seguridad laboral</li><li>Capacitación Constante.</li><li>Apoyo para certificaciones.</li></ul>",
+              "web": "https://alluxi.com",
+              "twitter": "",
+              "github": "alluximx",
+              "facebook": "alluxi",
+              "angellist": "",
+              "country": "MX",
+              "response_time_in_days": {
+                "min": 11,
+                "max": 27
+              },
+              "logo": "https://getonbrd-prod.s3.amazonaws.com/uploads/users/logo/9562/Untitled_design__7_.png"
+            }
+          }
+        }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/desarrollador-semi-senior-vue-y-c-net-alluxi-remote-d2a3"
+      }
+    },
+    {
+      "id": "desarrollador-full-stack-java-net-bc-tecnologia-santiago",
+      "type": "job",
+      "attributes": {
+        "title": "Desarrollador Full-Stack Java / .NET",
+        "description_headline": "Requisitos excluyentes",
+        "description": "<ul><li>Profesional titulado de Analista Programador, Ingeniería en Informática, Ingeniería Civil Informática o carrera afín.</li><li>Al menos 2 años de experiencia en proyectos de desarrollo de software.</li><li>Experiencia en desarrollo Full Stack con Java y .NET.</li><li>Experiencia con Java/J2EE, JSF, Hibernate, JSP y Apache Camel.</li><li>Experiencia con C#, .NET Framework, .NET Core / .NET moderno y ASP.NET Core.</li><li>Experiencia con servidores de aplicaciones Red Hat JBoss EAP, IBM WebSphere u Oracle WebLogic.</li><li>Experiencia con Angular o AngularJS (desde la versión 1.5.0).</li><li>Experiencia con bases de datos Oracle (PL/SQL) o SQL Server 2008 en adelante.</li><li>Conocimientos de APIs y seguridad de servicios.</li><li>Conocimientos de arquitectura SOA y servicios REST y SOAP.</li><li>Manejo de control de versiones Git.</li><li>Experiencia con Eclipse, JBoss Developer Studio, Visual Studio o Visual Studio Code.</li><li>No encontrarse cursando estudios actualmente.</li></ul><p>Buscamos un profesional con experiencia en desarrollo y mantenimiento de aplicaciones frontend y backend, orientado a la calidad de los entregables, el trabajo colaborativo y la mejora continua.</p><ul><li>Proactividad y orientación a resultados.</li><li>Comunicación efectiva.</li><li>Trabajo en equipo.</li><li>Capacidad de autoaprendizaje.</li><li>Adaptabilidad a nuevos desafíos tecnológicos.</li><li>Orientación a la calidad y mejora continua.</li></ul>",
+        "projects": "<p>En <strong>BC Tecnología</strong> nos encontramos en búsqueda de un <strong>Desarrollador Full Stack Java / .NET Semi Senior</strong> para integrarse a un importante proyecto del sector bancario.</p><p>Buscamos un profesional responsable del desarrollo e implementación de soluciones tecnológicas, participando activamente en la construcción y evolución de componentes de software, bajo la orientación de perfiles senior.</p><p>Su rol estará enfocado en el desarrollo integral de aplicaciones, siguiendo los lineamientos técnicos y metodológicos definidos por el equipo, asegurando la calidad de las entregas, el cumplimiento de los objetivos y la aplicación de buenas prácticas de desarrollo, en un entorno colaborativo y de aprendizaje continuo.</p>",
+        "functions_headline": "Principales funciones",
+        "functions": "<ul><li>Desarrollar e implementar soluciones de software, siguiendo las especificaciones técnicas y funcionales definidas por el equipo.</li><li>Participar en el desarrollo y mantenimiento de aplicaciones frontend y backend.</li><li>Ejecutar pruebas unitarias, revisiones de código y actividades de aseguramiento de calidad.</li><li>Elaborar y mantener documentación técnica.</li><li>Participar en la integración de aplicaciones, APIs y servicios.</li><li>Cumplir con los estándares de desarrollo, seguridad y calidad establecidos por la organización.</li><li>Identificar y comunicar oportunamente riesgos e impedimentos técnicos.</li><li>Colaborar con equipos multidisciplinarios, contribuyendo a la mejora continua y al cumplimiento de los compromisos.</li></ul>",
+        "benefits_headline": "",
+        "benefits": "",
+        "desirable_headline": "Conocimientos deseables",
+        "desirable": "<ul><li>Red Hat JBoss Fuse.</li><li>ASP.NET MVC.</li><li>TypeScript y JavaScript.</li><li>Manejo de estructuras JSON.</li><li>NPM, Bower y Gulp.</li></ul>",
+        "remote": false,
+        "remote_modality": "hybrid",
+        "remote_zone": null,
+        "countries": [
+          "Chile"
+        ],
+        "lang": "lang_not_specified",
+        "category_name": "Programming",
+        "perks": [],
+        "min_salary": null,
+        "max_salary": null,
+        "published_at": 1796237249,
+        "response_time_in_days": {
+          "min": null,
+          "max": null
+        },
+        "applications_count": 30,
+        "location_regions": {
+          "data": []
+        },
+        "location_tenants": {
+          "data": []
+        },
+        "location_cities": {
+          "data": [
+            {
+              "id": 1,
+              "type": "location_city"
+            }
+          ]
+        },
+        "modality": {
+          "data": {
+            "id": "1",
+            "type": "modality",
+            "attributes": {
+              "name": "Full time",
+              "locale_key": "full_time"
+            }
+          }
+        },
+        "seniority": {
+          "data": {
+            "id": "3",
+            "type": "seniority",
+            "attributes": {
+              "name": "Semi Senior",
+              "locale_key": "semi_senior"
+            }
+          }
+        },
+        "tags": {
+          "data": [
+            {
+              "id": 2,
+              "type": "tag"
+            },
+            {
+              "id": 5,
+              "type": "tag"
+            },
+            {
+              "id": 53,
+              "type": "tag"
+            },
+            {
+              "id": 104,
+              "type": "tag"
+            },
+            {
+              "id": 159,
+              "type": "tag"
+            },
+            {
+              "id": 875,
+              "type": "tag"
+            },
+            {
+              "id": 3528,
+              "type": "tag"
+            },
+            {
+              "id": 15661,
+              "type": "tag"
+            }
+          ]
+        },
+        "company": {
+          "data": {
+            "id": "bctecnologia",
+            "type": "company",
+            "attributes": {
+              "name": "BC Tecnología",
+              "description": "Somos una consultora de TI con personal experto en diferentes áreas de tecnología.",
+              "long_description": "<p>Somos una consultora de Servicios IT. Administramos portafolio, desarrollamos proyectos, realizamos outsourcing y selección de profesionales.</p><p>Creamos equipos de trabajos ágiles para áreas de Infraestructura Tecnología, Desarrollo de Software y Unidades de Negocio, en clientes de servicios financieros, seguros, retail y gobierno.</p><p>Desde hace 6 años diseñamos soluciones acorde a las necesidades de nuestros clientes. Nuestras principales áreas de negocio son:</p><p>- Consultoría y diseño de soluciones.<br>- Formación de equipos de trabajo, outsourcing de personal.<br>- Desarrollo de proyectos.<br>- Servicios de soporte y administración IT </p><p>Tenemos un enfoque claro en el cliente, metodologías ágiles, cambio organizacional y desarrollo de productos. </p>",
+              "projects": "<div>En BC Tecnología gestionamos portafolios, desarrollamos proyectos y ofrecemos servicios de outsourcing y selección de profesionales para clientes de sectores como servicios financieros, seguros, retail y gobierno. Participarás en iniciativas estratégicas de transformación digital para LATAM Airlines, una organización líder en la industria aeronáutica, en un entorno que combina trabajo remoto con presencia ocasional en oficina. Serás parte de la Gerencia de Arquitectura, colaborando en la definición de la arquitectura empresarial y su evolución ante cambios tecnológicos y de negocio, asegurando alineación con la estrategia corporativa y con estándares de gobernanza.</div>",
+              "benefits": "<div>En BC Tecnología promovemos un ambiente de trabajo colaborativo que valora el compromiso y el aprendizaje constante. Nuestra cultura se orienta al crecimiento profesional a través de la integración y el intercambio de conocimientos entre equipos.</div><div>La modalidad híbrida que ofrecemos, ubicada en Las Condes, permite combinar la flexibilidad del trabajo remoto con la colaboración presencial, facilitando un mejor equilibrio y dinamismo laboral.</div><div>Participarás en proyectos innovadores con clientes de alto nivel y sectores diversos, en un entorno que fomenta la inclusión, el respeto y el desarrollo técnico y profesional.</div>",
+              "web": "http://www.bctecnologia.com",
+              "twitter": "",
+              "github": "",
+              "facebook": "",
+              "angellist": "",
+              "country": "CL",
+              "response_time_in_days": {
+                "min": 5,
+                "max": 19
+              },
+              "logo": "https://getonbrd-prod.s3.amazonaws.com/uploads/users/logo/9458/Copia_de_logo.png"
+            }
+          }
+        }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/desarrollador-full-stack-java-net-bc-tecnologia-santiago"
+      }
+    },
+    {
+      "id": "lead-frontend-engineer-react-net-niuro-remote",
+      "type": "job",
+      "attributes": {
+        "title": "Lead Front-end Engineer (React/.NET)",
+        "description_headline": "Experience and Skills",
+        "description": "<ul><li>Mandatory: demonstrable hands-on professional experience building and maintaining production .NET applications with C# and Entity Framework. Frontend-only experience or theoretical .NET exposure is not sufficient.</li><li>5+ years of professional software engineering experience, with at least 3 years of production-level React experience.</li><li>Proven experience leading engineering teams as a Tech Lead, Team Lead, or Engineering Manager (must be clearly documented in your resume).</li><li>Deep expertise in modern React, including hooks, functional components, and state management.</li><li>Strong proficiency in TypeScript, ES6+, RESTful APIs, and asynchronous JavaScript.</li><li>C1 English level or higher.</li><li>Hands-on experience with REST APIs, Software Architecture, Technical Leadership.</li><li>UX experience with a strong understanding of user-centered design principles and the ability to translate UX requirements into effective frontend solutions</li><li>Deep expertise in .NET and Entity Framework, including hands-on C# development. The platform is backend-driven, so this role works directly in the .NET codebase.</li></ul><h3>Skills</h3><ul><li>React</li><li>.NET</li><li>C#</li><li>Entity Framework</li><li>TypeScript</li><li>JavaScript</li><li>REST APIs</li><li>State Management</li><li>Software Architecture</li><li>Technical Leadership</li></ul>",
+        "projects": "Required: proven, hands-on professional experience developing production applications with .NET, C# and Entity Framework. .NET is mandatory, not a nice-to-have or exposure-only skill. Candidates must be able to contribute directly to the .NET backend codebase. This role demands a technical leader who can drive the development of high-performance, responsive web interfaces using React while taking ownership of daily team operations. You will act as a force multiplier, unblocking engineers, establishing frontend best practices, and mentoring the team, all while remaining hands-on with the codebase. Working in a distributed Latin American team, you will own end-to-end feature implementation from component architecture to production deployment. Your work directly impacts the user experience of a high-precision tax preparation platform where speed, accuracy, and accessibility are critical. You will also collaborate closely with backend engineers and contribute to .NET services when needed.",
+        "functions_headline": "Key Responsibilities",
+        "functions": "<ul><li>Lead and mentor a team of frontend and cross-functional engineers, setting daily technical direction and code review standards.</li><li>Architect and build complex React components and feature modules with minimal supervision.</li><li>Optimize application performance using code splitting, memoization, and efficient state management.</li><li>Collaborate with backend engineers to design API contracts and contribute directly to .NET backend tasks when necessary.</li><li>Identify and resolve team bottlenecks, diagnose production issues across browsers, and maintain high standards for testing and documentation.</li></ul>",
+        "benefits_headline": "Benefits",
+        "benefits": "<p>We provide the opportunity to participate in impactful and technically rigorous industrial data projects that drive innovation and professional growth. Our work environment emphasizes technical excellence, collaboration, and continuous innovation.</p><p>Niuro supports a 100% remote work model, allowing flexibility in work location globally. We invest in career development through ongoing training programs and leadership opportunities, ensuring continuous growth and success.</p><p>Upon successful completion of the initial contract, there is potential for long-term collaboration and stable, full-time employment, reflecting our long-term commitment to our team members.</p><p>Joining Niuro means becoming part of a global community dedicated to technological excellence and benefiting from a strong administrative support infrastructure that enables you to focus on impactful work without distraction.</p>",
+        "desirable_headline": "Nice to Have",
+        "desirable": "<ul><li>Jest</li><li>React Testing Library</li><li>Fintech</li></ul>",
+        "remote": true,
+        "remote_modality": "remote_local",
+        "remote_zone": null,
+        "countries": [
+          "Remote"
+        ],
+        "lang": "en",
+        "category_name": "Programming",
+        "perks": [],
+        "min_salary": null,
+        "max_salary": null,
+        "published_at": 1795808963,
+        "response_time_in_days": {
+          "min": null,
+          "max": null
+        },
+        "applications_count": 25,
+        "location_regions": {
+          "data": []
+        },
+        "location_tenants": {
+          "data": [
+            {
+              "id": 28,
+              "type": "location_tenant"
+            },
+            {
+              "id": 1,
+              "type": "location_tenant"
+            },
+            {
+              "id": 6,
+              "type": "location_tenant"
+            },
+            {
+              "id": 24,
+              "type": "location_tenant"
+            },
+            {
+              "id": 27,
+              "type": "location_tenant"
+            },
+            {
+              "id": 29,
+              "type": "location_tenant"
+            },
+            {
+              "id": 140,
+              "type": "location_tenant"
+            },
+            {
+              "id": 145,
+              "type": "location_tenant"
+            },
+            {
+              "id": 7,
+              "type": "location_tenant"
+            },
+            {
+              "id": 211,
+              "type": "location_tenant"
+            },
+            {
+              "id": 31,
+              "type": "location_tenant"
+            },
+            {
+              "id": 225,
+              "type": "location_tenant"
+            },
+            {
+              "id": 3,
+              "type": "location_tenant"
+            },
+            {
+              "id": 20,
+              "type": "location_tenant"
+            },
+            {
+              "id": 21,
+              "type": "location_tenant"
+            }
+          ]
+        },
+        "location_cities": {
+          "data": []
+        },
+        "modality": {
+          "data": {
+            "id": "1",
+            "type": "modality",
+            "attributes": {
+              "name": "Full time",
+              "locale_key": "full_time"
+            }
+          }
+        },
+        "seniority": {
+          "data": {
+            "id": "5",
+            "type": "seniority",
+            "attributes": {
+              "name": "Expert",
+              "locale_key": "expert"
+            }
+          }
+        },
+        "tags": {
+          "data": [
+            {
+              "id": 1,
+              "type": "tag"
+            },
+            {
+              "id": 5,
+              "type": "tag"
+            },
+            {
+              "id": 91,
+              "type": "tag"
+            },
+            {
+              "id": 123,
+              "type": "tag"
+            },
+            {
+              "id": 259,
+              "type": "tag"
+            },
+            {
+              "id": 1521,
+              "type": "tag"
+            },
+            {
+              "id": 3794,
+              "type": "tag"
+            },
+            {
+              "id": 36775,
+              "type": "tag"
+            },
+            {
+              "id": 37059,
+              "type": "tag"
+            }
+          ]
+        },
+        "company": {
+          "data": {
+            "id": "niuro",
+            "type": "company",
+            "attributes": {
+              "name": "Niuro",
+              "description": "Niuro connects projects with elite tech teams, collaborating with leading U.S. companies. Our mission is to simplify global talent acquisition through innovative solutions that maximize efficiency and quality.",
+              "long_description": "<p>Niuro empowers projects by providing autonomous, high-performance tech teams, specialized in partnering with top-tier U.S. companies. We offer continuous professional growth opportunities, training in technical and soft skills, and leadership development to ensure success in innovative and challenging projects. Additionally, we handle all administrative tasks, including hiring, payments, and training, allowing our teams to focus on delivering exceptional results. Our priority is to foster a collaborative environment where talent can grow and reach its full potential.</p>",
+              "projects": "<p>Niuro connects projects with elite tech teams and partners with top-tier U.S. companies. We specialize in providing autonomous, high-performance engineering teams and managing all administrative tasks so engineers can focus on delivering impactful results. Our mission is to simplify global talent acquisition through innovative solutions that maximize efficiency and quality, while offering continuous professional growth, technical and soft skills training, and leadership development. This role sits in a 100% remote, globally distributed environment, with opportunities to work on challenging industrial data projects and contribute to long-term collaborations with major U.S. clients.</p>",
+              "benefits": "<p>We provide the opportunity to participate in impactful and technically rigorous industrial data projects that drive innovation and professional growth. Our work environment emphasizes technical excellence, collaboration, and continuous innovation.</p><p>Niuro supports a 100% remote work model, allowing flexibility in work location globally. We invest in career development through ongoing training programs and leadership opportunities, ensuring continuous growth and success.</p><p>Upon successful completion of the initial contract, there is potential for long-term collaboration and stable, full-time employment, reflecting our long-term commitment to our team members.</p><p>Joining Niuro means becoming part of a global community dedicated to technological excellence and benefiting from a strong administrative support infrastructure that enables you to focus on impactful work without distraction.</p>",
+              "web": "https://niuro.io/",
+              "twitter": "",
+              "github": "",
+              "facebook": "",
+              "angellist": "",
+              "country": "CL",
+              "response_time_in_days": {
+                "min": 4,
+                "max": 16
+              },
+              "logo": "https://getonbrd-prod.s3.amazonaws.com/uploads/users/logo/16033/logoHD.png"
+            }
+          }
+        }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/lead-frontend-engineer-react-net-niuro-remote"
+      }
+    },
+    {
+      "id": "arquitecto-de-integracion-software-sector-ban-devsu-quito",
+      "type": "job",
+      "attributes": {
+        "title": "Arquitecto de Integración (Software)",
+        "description_headline": "Requerimientos del cargo",
+        "description": "<ul><li>Más de 5 años de experiencia como Arquitecto/a de Integración en el sector financiero o bancario.</li><li>Conocimiento y experiencia práctica con el marco de referencia BIAN.</li><li>Experiencia sólida con Java, Spring Boot y/o .NET Core.</li><li>Dominio de arquitecturas de microservicios, Docker y orquestación con Kubernetes.</li><li>Experiencia en CI/CD, configuración y administración de pipelines y automatización de pruebas.</li><li>Certificación vigente en servicios cloud de Azure o AWS, a nivel de desarrollo o arquitectura.</li><li>Conocimiento de plataformas y tecnologías de integración como Apigee, AKS, EKS, OpenShift, servidores de aplicaciones, motores de reglas y Kafka.</li><li>Experiencia con arquitecturas SOA, microservicios, microfrontends, arquitecturas orientadas a eventos y serverless.</li><li>Experiencia con bases de datos relacionales y no relacionales.</li><li>Excelentes habilidades de comunicación y capacidad para trabajar con equipos multidisciplinarios.</li></ul>",
+        "projects": "<p>En Devsu desarrollamos soluciones de software y transformación digital para empresas de distintas industrias en Estados Unidos y Latinoamérica. Nuestro equipo está presente en más de 18 países, impulsando la innovación mediante tecnología de alto impacto.</p><p>Buscamos un/a <strong>Arquitecto/a de Integración de Software</strong> para diseñar y liderar arquitecturas de integración modernas, escalables y de alto rendimiento. Tendrás un papel clave en la definición de estrategias de APIs, gobernanza y reutilización de componentes, contribuyendo al desarrollo de soluciones robustas para entornos empresariales complejos.</p><p><strong>La posición tiene modalidad presencial para profesionales ubicados en Quito, Ecuador.</strong></p>",
+        "functions_headline": "Funciones del cargo",
+        "functions": "<ul><li>Definir estrategias de API-ficación en las capas de dominio y promover la reutilización y monetización de APIs.</li><li>Diseñar taxonomías de integración alineadas con marcos como BIAN, Open API y modelos de capacidades de arquitectura empresarial.</li><li>Establecer y supervisar estándares de gobernanza para microservicios y APIs desarrollados por los equipos técnicos.</li><li>Diseñar arquitecturas de integración robustas, escalables y de alto rendimiento.</li><li>Evaluar servicios, microservicios y APIs para asegurar su estandarización, categorización y reutilización.</li><li>Ejecutar pruebas de concepto (PoC) y evaluar herramientas y tecnologías de integración.</li><li>Promover sinergias entre plataformas mediante el diseño y uso de componentes reutilizables.</li><li>Colaborar con equipos de desarrollo, arquitectura y áreas de negocio para asegurar la alineación de las soluciones con los objetivos organizacionales.</li></ul>",
+        "benefits_headline": "Beneficios",
+        "benefits": "<p>En Devsu, queremos crear un ambiente donde puedas prosperar tanto personal como profesionalmente. Al unirte a nuestro equipo, disfrutarás de:</p><ul><li>Un contrato estable a largo plazo con oportunidades de crecimiento profesional.</li><li>Seguro médico privado.</li><li>Una cultura de trabajo remoto que promueve el equilibrio entre la vida personal y profesional.</li><li>Programas continuos de capacitación, mentoría y aprendizaje para mantenerte a la vanguardia de la industria.</li><li>Acceso gratuito a recursos de capacitación en IA y herramientas de IA de última generación para potenciar tu trabajo diario.</li><li>Colaboración con profesionales de ingeniería de software de Latinoamérica y Estados Unidos, en un entorno de trabajo diverso.</li></ul><p>Únete a Devsu y descubre un lugar de trabajo que valora tu crecimiento, apoya tu bienestar y te empodera para generar un impacto global.</p>",
+        "desirable_headline": "Deseables",
+        "desirable": "<ul><li>Certificación en BIAN.</li><li>Experiencia en el diseño de arquitecturas de integración para ecosistemas bancarios complejos.</li><li>Experiencia promoviendo estrategias de reutilización, estandarización y gobernanza de APIs.</li></ul>",
+        "remote": false,
+        "remote_modality": "no_remote",
+        "remote_zone": null,
+        "countries": [
+          "Ecuador"
+        ],
+        "lang": "lang_not_specified",
+        "category_name": "Programming",
+        "perks": [
+          "internal_talks",
+          "paid_sick_days",
+          "digital_library",
+          "health_coverage",
+          "computer_provided",
+          "education_stipend",
+          "personal_coaching"
+        ],
+        "min_salary": null,
+        "max_salary": null,
+        "published_at": 1793300943,
+        "response_time_in_days": {
+          "min": null,
+          "max": null
+        },
+        "applications_count": 5,
+        "location_regions": {
+          "data": []
+        },
+        "location_tenants": {
+          "data": []
+        },
+        "location_cities": {
+          "data": [
+            {
+              "id": 304,
+              "type": "location_city"
+            }
+          ]
+        },
+        "modality": {
+          "data": {
+            "id": "1",
+            "type": "modality",
+            "attributes": {
+              "name": "Full time",
+              "locale_key": "full_time"
+            }
+          }
+        },
+        "seniority": {
+          "data": {
+            "id": "4",
+            "type": "seniority",
+            "attributes": {
+              "name": "Senior",
+              "locale_key": "senior"
+            }
+          }
+        },
+        "tags": {
+          "data": [
+            {
+              "id": 2,
+              "type": "tag"
+            },
+            {
+              "id": 5,
+              "type": "tag"
+            },
+            {
+              "id": 156,
+              "type": "tag"
+            },
+            {
+              "id": 209,
+              "type": "tag"
+            },
+            {
+              "id": 307,
+              "type": "tag"
+            },
+            {
+              "id": 422,
+              "type": "tag"
+            },
+            {
+              "id": 587,
+              "type": "tag"
+            },
+            {
+              "id": 633,
+              "type": "tag"
+            },
+            {
+              "id": 11696,
+              "type": "tag"
+            }
+          ]
+        },
+        "company": {
+          "data": {
+            "id": "devsu",
+            "type": "company",
+            "attributes": {
+              "name": "Devsu",
+              "description": "Build innovative digital products. A career that fits your calling and offers a new challenge every day.",
+              "long_description": "<div>With over 10 years’ experience in recruiting, staffing, and building high-performing tech teams for the world’s top brands, we understand how to best serve your technology needs.</div><div>We constantly scour the globe for the world’s best technology professionals. Using our proprietary technology and processes, we assess technical and cognitive capabilities as well as cultural fit. We don’t buy into the myth of ‘the top X% of developers’. We believe in finding the right people for the roles, setting them up for success, and unleashing their full potential.</div>",
+              "projects": "<p>With over 10 years of experience driving innovation for companies ranging from startups to large corporations in the United States and Latin America, Devsu has developed high-impact solutions in industries such as entertainment, banking, healthcare, retail, education, and insurance.<br><br>At Devsu, you'll work alongside top-tier professionals, with the opportunity for continuous learning and participation in challenging, high-impact projects for global clients. Our team is present in more than 18 countries, collaborating on a variety of software products and solutions.<br><br>Our client, an AI-powered financial technology company, is looking for an <strong>Engineering Manager</strong>. The company automates data extraction and financial modeling for investment professionals. They deliver accurate, auditable data and modern workflows to help analysts spend less time on rote work and more time on insight.</p>",
+              "benefits": "<div>En Devsu, queremos crear un ambiente donde puedas prosperar tanto personal como profesionalmente. Al unirte a nuestro equipo, disfrutarás de:</div><ul><li>Un contrato estable a largo plazo con oportunidades de crecimiento profesional</li><li>Seguro médico privado</li><li>Programas continuos de capacitación, mentoría y aprendizaje para mantenerte a la vanguardia de la industria</li><li>Acceso gratuito a recursos de capacitación en IA y herramientas de IA de última generación para elevar tu trabajo diario</li><li>Una política flexible de tiempo libre remunerado (PTO) además de días festivos pagados</li><li>Proyectos de software desafiantes de clase mundial para clientes en Estados Unidos y Latinoamérica</li><li>Colaboración con algunos de los ingenieros de software más talentosos de Latinoamérica y Estados Unidos, en un entorno de trabajo diverso</li></ul><div><br></div><div>Únete a Devsu y descubre un lugar de trabajo que valora tu crecimiento, apoya tu bienestar y te empodera para generar un impacto global.</div>",
+              "web": "https://devsu.com",
+              "twitter": "devsullc",
+              "github": "",
+              "facebook": "DevsuSoftware",
+              "angellist": "",
+              "country": "US",
+              "response_time_in_days": {
+                "min": 20,
+                "max": 34
+              },
+              "logo": "https://getonbrd-prod.s3.amazonaws.com/uploads/users/logo/11851/Vertical_Logo_Light_Background.png"
+            }
+          }
+        }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/arquitecto-de-integracion-software-sector-ban-devsu-quito"
+      }
+    },
+    {
+      "id": "developer-full-stack-tribu-producto-bice-vida-santiago",
+      "type": "job",
+      "attributes": {
+        "title": "Developer Full-Stack Tribu Producto",
+        "description_headline": "Requerimientos del cargo",
+        "description": "<h2><strong>¿A quién buscamos? 👀</strong></h2><ul><li>Ingeniería Civil, Ingeniería en Ejecución en Informática o carrera afín.</li><li>Al menos 3 años de experiencia en cargos similares.</li><li>Experiencia en desarrollo Full Stack y servicios web.</li><li>Conocimientos en: <ul><li>NET.</li><li>Angular.</li><li>Construcción de Servicios REST.</li><li>Base de datos SQL Server.</li><li>Integraciones y APIs.</li><li>Metodologías ágiles.</li></ul></li></ul><p><strong>Tecnologías deseables ⭐<br></strong></p><ul><li>AWS.</li><li>Hasura.</li><li>MuleSoft.</li><li>Docker.</li></ul>",
+        "projects": "<p>En <strong>BICE VIDA</strong> somos líderes en el rubro de las aseguradoras en Chile y trabajamos para satisfacer las necesidades de <strong>seguridad, prosperidad y protección</strong> de nuestros clientes. Estamos viviendo un proceso profundo de <strong>transformación digital</strong>, explorando nuevas formas de hacer negocio, diseñar experiencias de alto impacto y responder a un entorno cada vez más exigente y cambiante.</p><p><em>Esta oferta se enmarca en la </em><strong><em>Ley 21.015</em></strong><em>, que incentiva la inclusión laboral de personas en situación de discapacidad. Las personas interesadas contarán con el apoyo de la Compañía para realizar un proceso inclusivo y en igualdad de condiciones. BICE Vida se compromete a resguardar la información proporcionada de manera voluntaria.</em></p>",
+        "functions_headline": "Funciones del cargo",
+        "functions": "<p>En BICE Vida buscamos a nuestro próximo <strong>Developer Full Stack - Tribu producto</strong> para la Gerencia de Sistemas, quien será responsable de analizar, diseñar, construir e integrar soluciones tecnológicas de acuerdo con los estándares definidos por la Subgerencia.</p><p>Trabajarás colaborativamente con equipos de alto desempeño, participando en el desarrollo de productos digitales y aportando tu mirada técnica para lograr soluciones eficientes e innovadoras.</p><p><strong>¿Qué harás en este rol?</strong></p><ul><li>Analizar, diseñar, construir e integrar sistemas de información de acuerdo con historias de usuario, considerando Bases de Datos, Capa de Negocio y Capa de Presentación.</li><li>Participar en pruebas junto al equipo funcional, Tester Automatizado y equipo de desarrollo.</li><li>Analizar incidentes de mayor complejidad y diseñar soluciones o parches para sistemas en producción.</li><li>Recibir sistemas de información de proveedores y validar que cumplan con los estándares tecnológicos y de calidad definidos.</li><li>Participar activamente en iniciativas de mejora continua y desarrollo ágil de soluciones tecnológicas.</li></ul>",
+        "benefits_headline": "Condiciones",
+        "benefits": "<ul><li>Contamos con la mejor cobertura de la industria y te brindamos un seguro complementario de salud, dental y vida, y además un seguro catastrófico (Para ti y tus cargas legales).</li><li>🏅Bonos en UF dependiendo de la estación del año y del tiempo que lleves en nuestra Compañía. 🎁</li><li>Salida anticipada los días viernes, hasta las 14:00 hrs, lo que te permitirá balancear tu vida personal y laboral. 🙌</li><li>Dress code semi-formal, porque privilegiamos la comodidad. 👟</li><li>Almuerzo gratis.</li><li>Contamos con capacitaciones constantes, para impulsar y empoderar equipos diversos con foco en buscar mejores resultados. Puedes venir en bicicleta y la cuidamos por ti. Tenemos bicicleteros en casa matriz. 🚲</li></ul>",
+        "desirable_headline": "Opcionales",
+        "desirable": "",
+        "remote": false,
+        "remote_modality": "no_remote",
+        "remote_zone": null,
+        "countries": [
+          "Chile"
+        ],
+        "lang": "lang_not_specified",
+        "category_name": "Programming",
+        "perks": [
+          "life_insurance",
+          "meals_provided",
+          "remote_partial",
+          "bicycle_parking",
+          "dental_insurance",
+          "computer_provided",
+          "education_stipend"
+        ],
+        "min_salary": null,
+        "max_salary": null,
+        "published_at": 1790353214,
+        "response_time_in_days": {
+          "min": 35,
+          "max": 49
+        },
+        "applications_count": 235,
+        "location_regions": {
+          "data": []
+        },
+        "location_tenants": {
+          "data": []
+        },
+        "location_cities": {
+          "data": [
+            {
+              "id": 1,
+              "type": "location_city"
+            }
+          ]
+        },
+        "modality": {
+          "data": {
+            "id": "1",
+            "type": "modality",
+            "attributes": {
+              "name": "Full time",
+              "locale_key": "full_time"
+            }
+          }
+        },
+        "seniority": {
+          "data": {
+            "id": "2",
+            "type": "seniority",
+            "attributes": {
+              "name": "Junior",
+              "locale_key": "junior"
+            }
+          }
+        },
+        "tags": {
+          "data": [
+            {
+              "id": 5,
+              "type": "tag"
+            },
+            {
+              "id": 104,
+              "type": "tag"
+            },
+            {
+              "id": 225,
+              "type": "tag"
+            },
+            {
+              "id": 837,
+              "type": "tag"
+            },
+            {
+              "id": 1167,
+              "type": "tag"
+            },
+            {
+              "id": 1658,
+              "type": "tag"
+            },
+            {
+              "id": 37268,
+              "type": "tag"
+            }
+          ]
+        },
+        "company": {
+          "data": {
+            "id": "bice-vida",
+            "type": "company",
+            "attributes": {
+              "name": "BICE VIDA",
+              "description": "Líderes en el negocio de las aseguradoras en Chile, somos una empresa enfocada en satisfacer las necesidades de seguridad, prosperidad y protección de nuestros clientes. ",
+              "long_description": "<div>Con más de 30 años de historia, somos unos de los líderes del rubro de las aseguradoras y queremos seguir siendo una de las Compañías referentes en el mercado. </div><div>Hemos construido un gran equipo de trabajo y excelente clima laboral, que nos permite seguir enfocándonos en potenciar nuestra colaboración, flexibilidad, excelencia y calidad de nuestros servicios dentro y fuera de la Compañía, a través de procesos de mejoras continua, apoyados de tecnologías vanguardistas y con el mejor equipo de trabajo. </div>",
+              "projects": "<div>En <strong>BICE VIDA</strong> somos líderes en el rubro de las aseguradoras en Chile y trabajamos para satisfacer las necesidades de <strong>seguridad, prosperidad y protección</strong> de nuestros clientes. Estamos viviendo un proceso profundo de <strong>transformación digital</strong>, explorando nuevas formas de hacer negocio, diseñar experiencias de alto impacto y responder a un entorno cada vez más exigente y cambiante.</div><div><em>Esta oferta se enmarca en la </em><strong><em>Ley 21.015</em></strong><em>, que incentiva la inclusión laboral de personas en situación de discapacidad. Las personas interesadas contarán con el apoyo de la Compañía para realizar un proceso inclusivo y en igualdad de condiciones. BICE Vida se compromete a resguardar la información proporcionada de manera voluntaria.</em></div>",
+              "benefits": "<ul><li>Contamos con la mejor cobertura de la industria y te brindamos un seguro complementario de salud, dental y vida, y además un seguro catastrófico (Para ti y tus cargas legales).</li><li>🏅Bonos en UF dependiendo de la estación del año y del tiempo que lleves en nuestra Compañía. 🎁</li><li>Salida anticipada los días viernes, hasta las 14:00 hrs, lo que te permitirá balancear tu vida personal y laboral. 🙌</li><li>Dress code semi-formal, porque privilegiamos la comodidad. 👟</li><li>Almuerzo gratis.</li><li>Contamos con capacitaciones constantes, para impulsar y empoderar equipos diversos con foco en buscar mejores resultados. Puedes venir en bicicleta y la cuidamos por ti. Tenemos bicicleteros en casa matriz. 🚲</li></ul>",
+              "web": "http://www.bicevida.cl",
+              "twitter": "",
+              "github": "",
+              "facebook": "",
+              "angellist": "",
+              "country": "CL",
+              "response_time_in_days": {
+                "min": 11,
+                "max": 25
+              },
+              "logo": "https://getonbrd-prod.s3.amazonaws.com/uploads/users/logo/7178/bice_vida_logo.jpeg"
+            }
+          }
+        }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/developer-full-stack-tribu-producto-bice-vida-santiago"
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "per_page": 20,
+    "total_pages": 2
+  }
+}
