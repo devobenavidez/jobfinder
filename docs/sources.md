@@ -6,13 +6,13 @@ mantiene este archivo.
 
 Estado: `integrada` · `candidata` (probada, sin adaptador) · `descartada` (con motivo).
 Última verificación en vivo de las candidatas: **2026-12-05** (todas respondieron HTTP 200 salvo
-las indicadas).
+las indicadas). Las integradas llevan su propia fecha.
 
 ## Agregadores (búsqueda por palabra clave)
 
 | Id | Endpoint | Key | Campo de apply | Datos útiles | Términos / límites | Estado |
 |---|---|---|---|---|---|---|
-| `himalayas` | `GET https://himalayas.app/jobs/api/search?q=&limit=&offset=` | No (key gratis opcional para más límite) | `applicationLink` | `locationRestrictions` (países, incluye Colombia), `seniority`, salario | Enlace visible de vuelta a Himalayas | candidata |
+| `himalayas` | `GET https://himalayas.app/jobs/api/search?q=&country=` (20 por página, `page=`; un país por petición, incluye las abiertas a todo el mundo) | No (key gratis opcional, `Authorization: Bearer`; la doc dice que el acceso anónimo es "durante la migración") | `applicationLink` (página de Himalayas, **sin cambios**) | `locationRestrictions` (nombres de país en inglés; vacío = todo el mundo), `seniority[]`, salario por `salaryPeriod`, `pubDate` (última actualización) | **Atribución visible** a Himalayas con enlace; `applicationLink` sin cambios en el botón de aplicar (no reemplazar por el ATS); no reenviar a otros portales, Google Jobs ni LinkedIn; quitar las vencidas. Sin key no publican cifra (con key: 60/min, 10.000/día): `RateLimit` 30/hora | **integrada** (2026-12-06) |
 | `getonbrd` | `GET https://www.getonbrd.com/api/v0/search/jobs?query=&per_page=` | No | `links.public_url` | `remote_modality`, `min_salary`/`max_salary`; foco LATAM | Pueden limitar o bloquear sin aviso; sin SLA; enlazar con `public_url` | candidata |
 | `jobicy` | `GET https://jobicy.com/api/v2/remote-jobs?count=&geo=&industry=&tag=` | No | `url` | `jobGeo`, `jobLevel`, salario; catálogos `?get=locations`, `?get=industries` | `count` máx. 100 | candidata |
 | `remotive` | `GET https://remotive.com/api/remote-jobs?search=&category=&limit=` | No | `url` | `candidate_required_location`, `salary` | Ofertas con 24 h de retraso; **máx. ~4 llamadas/día**; atribución a Remotive; no republicar en Google Jobs/LinkedIn | candidata |

@@ -147,7 +147,8 @@ public abstract partial class JobSourceContractTests<TSource> where TSource : IJ
         await afterFirst.Should().ThrowAsync<OperationCanceledException>();
     }
 
-    private protected SourceTestHost Host(string fixture) => new(new FixtureHandler(SourceId, fixture));
+    // Registra el ensamblado de la fuente: el de tests para las falsas, JobFinder.Sources para las reales.
+    private protected SourceTestHost Host(string fixture) => new(new FixtureHandler(SourceId, fixture), null, null, typeof(TSource).Assembly);
 
     private async Task<List<JobPosting>> MapOnlyAsync(string fixture)
     {
