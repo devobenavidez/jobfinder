@@ -4,8 +4,8 @@ namespace JobFinder.Sources.Infrastructure;
 
 /// <summary>
 /// Nombres de país en inglés → ISO 3166-1 alfa-2 (SRC-004), para las fuentes que dan nombres en vez de
-/// códigos (Himalayas, Get on Board con <c>lang=en</c>). Cubre los nombres cortos ISO 3166 y alias
-/// comunes (<c>South Korea</c>, <c>Turkey</c>, <c>Moldova</c>…). Un nombre ausente no se adivina: el
+/// códigos (Himalayas, Get on Board con <c>lang=en</c>, Jobicy). Cubre los nombres cortos ISO 3166 y alias
+/// comunes (<c>South Korea</c>, <c>Turkey</c>, <c>USA</c>, <c>UK</c>…). Un nombre ausente no se adivina: el
 /// adaptador lo quita y lo registra (SRC-001).
 /// </summary>
 internal static class CountryNames
@@ -283,7 +283,9 @@ internal static class CountryNames
         ["Ukraine"] = "UA",
         ["United Arab Emirates"] = "AE",
         ["United Kingdom"] = "GB",
+        ["UK"] = "GB",
         ["United States"] = "US",
+        ["USA"] = "US",
         ["United States of America"] = "US",
         ["United States Minor Outlying Islands"] = "UM",
         ["Uruguay"] = "UY",
