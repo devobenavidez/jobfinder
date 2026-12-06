@@ -7,10 +7,10 @@ El nivel de ceremonia aquí es **propuesto**; `/odd-start` lo confirma con las t
 
 | ID | Título | Nivel propuesto | Depende de | Estado |
 |---|---|---|---|---|
-| JF-001 | Esqueleto: solución .NET, Angular, docker-compose, `verify.ps1` operativo | Feature ✔ | — | listo → [doc](features/JF-001-esqueleto-solucion.md) |
-| JF-002 | Contrato de fuentes: `Sources.Abstractions`, clases base, suite de contrato | Contrato | JF-001 | pendiente |
+| JF-001 | Esqueleto: solución .NET, Angular, docker-compose, `verify.ps1` operativo | Feature ✔ | — | cerrado (2026-12-06) → [doc](features/JF-001-esqueleto-solucion.md) |
+| JF-002 | Contrato de fuentes: `Sources.Abstractions`, clases base, suite de contrato (incluye options tipadas con `ValidateOnStart`) | Contrato | JF-001 | pendiente |
 | JF-003 | Primeras fuentes: Himalayas, Get on Board, Jobicy, Remotive (vía `/add-source`) | — (`/add-source`) | JF-002 | pendiente |
-| JF-004 | Perfiles de búsqueda + wizard Angular (versionados) | Feature | JF-001 | pendiente |
+| JF-004 | Perfiles de búsqueda + wizard Angular (versionados; incluye alias de rutas en `tsconfig`) | Feature | JF-001 | pendiente |
 | JF-005 | Ejecutar búsqueda: elegibilidad por país/región, puntaje explicable, duplicados, "nuevas" | Feature | JF-003, JF-004 | pendiente |
 | JF-006 | Postulaciones: estados, snapshot, "sin respuesta" a los 21 días, archivar/eliminar | Contrato (datos del usuario) | JF-005 | pendiente |
 | JF-007 | Puente al agente: prompt determinista, esquema, inbox/outbox, skill de procesamiento | Contrato (esquema) | JF-005 | pendiente |
@@ -18,6 +18,7 @@ El nivel de ceremonia aquí es **propuesto**; `/odd-start` lo confirma con las t
 | JF-009 | Búsqueda programada diaria + notificación de Windows | Feature | JF-005 | pendiente |
 | JF-010 | Lista negra, ocultar ofertas, verificar si la URL sigue viva | Feature | JF-005 | pendiente |
 | JF-011 | Dashboard de embudo (postulaciones, respuesta por fuente/perfil/CV) | Feature | JF-006 | pendiente |
+| JF-012 | CI en GitHub Actions: correr `scripts/verify.ps1` (con Docker) en cada push/PR | Inline | JF-001 | pendiente |
 
 ## Deuda
 
@@ -26,4 +27,5 @@ Una fila por deuda. En cada `/odd-close` se revisan las 3 más antiguas: se mant
 
 | ID | Deuda | Origen | Registrada | Estado |
 |---|---|---|---|---|
-| — | | | | |
+| TD-001 | Cobertura del backend sin medir: `coverlet.collector` es solo VSTest; evaluar `Microsoft.Testing.Extensions.CodeCoverage` e integrarlo en `verify` | JF-001 | 2026-12-06 | abierta |
+| TD-002 | Reevaluar el salto de .NET 10 LTS a .NET 11 (STS) hacia 2027-02, según soporte de paquetes | JF-001 | 2026-12-06 | abierta |

@@ -1,7 +1,7 @@
 # JF-001 — Esqueleto de la solución
 
 - **Nivel:** Feature — entendido y de riesgo acotado (no toca contratos ni datos), pero abarca varias piezas (.NET, Angular, Docker, codegen, gate) y probablemente más de una sesión.
-- **Estado:** En construcción
+- **Estado:** Cerrado (2026-12-06)
 - **Fecha:** 2026-12-05
 - **Módulos:** Api, Persistence, Sources, Web (solo estructura; sin lógica de negocio)
 - **ADRs:** ADR-006 (aplica además ADR-002, ADR-003, ADR-005 existentes)
@@ -237,3 +237,32 @@ porque todavía no hay nada que las use:
 ---
 
 ## 5. Cierre
+
+- **Implementado:**
+  - Solución `JobFinder.slnx` (5 proyectos en `src/`, 3 en `tests/`) con Central Package
+    Management, versiones exactas, lockfiles, NuGetAudit como error y warnings como error.
+  - API Minimal: `GET /health` → 200 con Postgres arriba, 503 sin él; OpenAPI exportado en cada
+    build a `openapi/jobfinder-api.json`; Scalar solo en Development.
+  - Postgres 18.7 en Docker Compose (`127.0.0.1:5434`, sin contraseña) y migración `Initial`
+    aplicada.
+  - Web Angular 22 zoneless con Angular Material + Tailwind 4 (ADR-006), SignalStore y cliente
+    generado con ng-openapi-gen; muestra el estado de la API y de la BD.
+  - `scripts/verify.ps1` con backend, frontend, drift del cliente OpenAPI y escaneo de secretos;
+    exit 0 / 1 / 2.
+- **Verificado:** (sin reglas de negocio; se verifican los criterios de aceptación)
+  - `Architecture_modules_do_not_reference_concrete_sources` — pasa (y falla con una referencia
+    prohibida introducida a propósito).
+  - `Architecture_sources_abstractions_has_no_project_references` — pasa.
+  - `Health_returns_healthy_when_database_is_up` (Integration, Testcontainers) — pasa.
+  - `Health_returns_503_when_database_is_down` — pasa.
+  - `OpenApi_document_contains_health_endpoint` — pasa.
+  - `app.spec.ts`: estado Healthy, 503 Unhealthy y API inalcanzable — pasan.
+  - Drift del cliente generado: una edición a mano da exit 1.
+  - `pwsh scripts/verify.ps1` → exit 0 (2026-12-05, `/odd-verify`); con Docker inalcanzable → exit 2.
+  - E2E manual: web por proxy muestra API y BD en *Healthy*, consola sin errores.
+- **Pendiente:**
+  - Cobertura de código del backend sin medir tras pasar a Microsoft.Testing.Platform → **TD-001**.
+  - `verify` no corre en CI → **JF-012**.
+  - Reevaluar .NET 11 (hoy STS) cuando se acerque .NET 12 LTS o madure el ecosistema → **TD-002**.
+  - Configuración tipada con `ValidateOnStart` → en **JF-002** (enmienda del 2026-12-05).
+  - Alias de rutas en Angular → en **JF-004** (enmienda del 2026-12-05).
