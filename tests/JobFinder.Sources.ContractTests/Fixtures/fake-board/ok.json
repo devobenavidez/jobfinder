@@ -1,0 +1,37 @@
+{
+  "jobs": [
+    {
+      "id": "fb-101",
+      "title": "Senior .NET Developer",
+      "company": "Acme Remote",
+      "url": "https://fake-board.test/jobs/fb-101",
+      "applyUrl": "https://boards.fake-ats.test/acme/jobs/9001",
+      "description": "<h2>About</h2><p>Build APIs with <strong>.NET</strong> &amp; Angular.</p><ul><li>Remote</li><li>LATAM</li></ul>",
+      "remote": true,
+      "countries": ["CO", "mx"],
+      "regions": ["LATAM"],
+      "salaryMin": 60000,
+      "salaryMax": 80000,
+      "currency": "USD",
+      "publishedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+      "id": "fb-102",
+      "title": "Backend Engineer",
+      "company": "Beta Corp",
+      "url": "https://fake-board.test/jobs/fb-102",
+      "description": "Plain text description.",
+      "remote": false,
+      "countries": ["US"],
+      "regions": ["NORTH_AMERICA"],
+      "publishedAt": "2026-12-02T10:00:00Z"
+    },
+    {
+      "id": "fb-103",
+      "title": "Software Engineer",
+      "company": "Gamma Ltd",
+      "url": "https://fake-board.test/jobs/fb-103",
+      "description": "<div>No location, no salary, no work mode.</div>"
+    }
+  ]
+}

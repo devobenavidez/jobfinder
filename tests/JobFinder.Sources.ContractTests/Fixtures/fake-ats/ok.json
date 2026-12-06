@@ -1,0 +1,20 @@
+{
+  "jobs": [
+    {
+      "id": 4001,
+      "title": "Platform Engineer",
+      "absolute_url": "https://boards.fake-ats.test/acme/jobs/4001",
+      "content": "<p>Kubernetes&nbsp;and .NET</p><p>Second paragraph</p>",
+      "location": { "name": "Remote - Americas" },
+      "updated_at": "2026-12-03T08:00:00Z"
+    },
+    {
+      "id": 4002,
+      "title": "QA Engineer",
+      "absolute_url": "https://boards.fake-ats.test/acme/jobs/4002",
+      "content": "Testing &lt;3",
+      "location": null,
+      "updated_at": null
+    }
+  ]
+}

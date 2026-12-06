@@ -26,7 +26,8 @@ function Add-Result([string]$Step, [string]$Status, [string]$Note = '') {
 function Test-Tool([string]$Name) { [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
 function Invoke-Step([string]$Step, [scriptblock]$Command, [int[]]$OkCodes = @(0)) {
     Write-Host "`n==> $Step" -ForegroundColor Cyan
-    & $Command
+    # Out-Host: la salida del comando no debe mezclarse con el valor de retorno ($true/$false).
+    & $Command | Out-Host
     $code = $LASTEXITCODE
     if ($OkCodes -notcontains $code) { Add-Result $Step 'FALLA' "exit $code"; return $false }
     Add-Result $Step 'OK'; return $true
@@ -61,8 +62,8 @@ if ($Scope -in 'all', 'backend') {
             }
             if (-not $runIntegration) { $testArgs += @('--filter-not-trait', 'Category=Integration') }
 
-            # Exit 8 de Microsoft.Testing.Platform = un ensamblado sin tests (JobFinder.Sources.ContractTests
-            # hasta JF-002). Se acepta pero se reporta: nunca como verde silencioso.
+            # Exit 8 de Microsoft.Testing.Platform = algún ensamblado sin tests (por ejemplo, un proyecto de
+            # tests recién creado). Se acepta pero se reporta: nunca como verde silencioso.
             Write-Host "`n==> dotnet test" -ForegroundColor Cyan
             dotnet test @testArgs
             switch ($LASTEXITCODE) {

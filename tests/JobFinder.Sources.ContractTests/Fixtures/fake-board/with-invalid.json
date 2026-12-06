@@ -1,0 +1,8 @@
+{
+  "jobs": [
+    { "id": "fb-201", "title": "Valid", "company": "Acme", "url": "https://fake-board.test/jobs/fb-201", "countries": ["CO", "XX"], "regions": ["latam", "MARS"] },
+    { "id": "fb-202", "title": "No apply url", "company": "Acme" },
+    { "id": "fb-203", "title": "Plain http", "company": "Acme", "url": "http://fake-board.test/jobs/fb-203" },
+    { "id": "fb-204", "title": "", "company": "Acme", "url": "https://fake-board.test/jobs/fb-204" }
+  ]
+}

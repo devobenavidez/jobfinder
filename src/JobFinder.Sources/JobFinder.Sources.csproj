@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Adaptadores concretos, uno por carpeta. Solo los referencia el host (JobFinder.Api). -->
+  <!-- Clases base, infraestructura (ADR-007) y adaptadores concretos, uno por carpeta.
+       Solo los referencia el host (JobFinder.Api); Modules depende de Sources.Abstractions. -->
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\JobFinder.Sources.Abstractions\JobFinder.Sources.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="JobFinder.Sources.ContractTests" />
   </ItemGroup>
 </Project>

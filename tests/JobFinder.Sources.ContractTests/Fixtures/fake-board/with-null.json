@@ -1,0 +1,12 @@
+{
+  "jobs": [
+    null,
+    {
+      "id": "fb-301",
+      "title": "Valid after null",
+      "company": "Acme Remote",
+      "url": "https://fake-board.test/jobs/fb-301",
+      "description": "Plain."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "jobs": [
+    { "id": "fb-301", "title": "First", "company": "Acme", "url": "https://fake-board.test/jobs/fb-301" },
+    { "id": "fb-301", "title": "Second", "company": "Acme", "url": "https://fake-board.test/jobs/fb-301b" }
+  ]
+}

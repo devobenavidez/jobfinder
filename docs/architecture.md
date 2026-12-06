@@ -43,7 +43,9 @@ Modules → Sources.Abstractions        (Modules NUNCA referencia Sources concre
 
 ## 2. Puerto de fuentes de empleo (el contrato)
 
-Vive en `JobFinder.Sources.Abstractions`. **Cambiarlo es nivel Contrato** (ADR + revisión
+Vive en `JobFinder.Sources.Abstractions` como **contrato puro**: records, enums, `Regions`,
+`CountryCodes` y las excepciones tipadas `SourceResponseException` y `SourceRateLimitedException`.
+No tiene paquetes ni referencias (ADR-007). **Cambiarlo es nivel Contrato** (ADR + revisión
 independiente).
 
 ```csharp
@@ -87,40 +89,76 @@ public sealed record JobPosting(
 - **Desconocido es `null` o vacío, nunca una suposición.** Si la fuente no dice países, la lista
   queda vacía; la elegibilidad la decide el módulo `Jobs`, no el adaptador.
 - `ApplyUrl` es la URL donde se aplica. Si la fuente da tanto la página del agregador como el
-  formulario directo del ATS, va el directo en `ApplyUrl` y el otro en `DetailUrl`.
+  formulario directo del ATS, va el directo en `ApplyUrl` y el otro en `DetailUrl`, salvo que el
+  directo sea `http` y el del agregador `https`: entonces se invierten (`ApplyLinks.Choose`).
 - Países normalizados a ISO alfa-2; regiones al vocabulario cerrado de `AllowedRegions`.
-- HTML de descripciones convertido a texto plano en la abstracción, no en cada adaptador.
+- HTML de descripciones convertido a texto plano en la clase base (AngleSharp), no en cada
+  adaptador. Una etiqueta que llega **escapada** es contenido (`&lt;script&gt;` en "previene XSS"
+  queda como `<script>` en el texto); solo una descripción escapada entera, sin etiquetas reales
+  (Greenhouse), se decodifica y se convierte. Una mención sin cierre (`<ng-template>`, un
+  `<script>` suelto) también es contenido.
+- Una oferta inválida (o `null`) se descarta en la clase base y queda en el log; un `ExternalId`
+  repetido conserva la primera (SRC-008). Lo inverosímil se quita y queda desconocido (SRC-001):
+  salario negativo o con mínimo mayor que máximo, moneda que no es código de 3 letras, fecha de
+  publicación anterior a 2000 o más de un día en el futuro, valores de enum que no existen.
+  Título y empresa quedan sin etiquetas ni entidades.
+- De una búsqueda solo salen `SourceResponseException`, `SourceRateLimitedException` o la
+  cancelación del llamador: la clase base traduce cualquier otra falla (timeout, circuito abierto,
+  cuerpo ilegible, settings inválidos, error del adaptador) a `SourceResponseException` (SRC-006).
 - El adaptador no filtra por perfil (más allá de lo que la API soporta en la query), no puntúa
   ni deduplica: eso es del módulo `Jobs`.
-- Sin estado entre llamadas. Sin `HttpClient` propio: se recibe por `IHttpClientFactory`.
+- Sin estado entre llamadas. **Sin HTTP propio:** el adaptador recibe solo `SourceDependencies` y
+  toda llamada sale por la clase base; así el límite y el `User-Agent` no se pueden saltar (test).
 
 ### Clases base
 
+Viven en `JobFinder.Sources`. Hacen el HTTP, deserializan, limpian HTML y validan cada oferta
+(ADR-007).
+
 - `JsonApiSource<TResponse>`: el adaptador implementa `BuildRequest(SourceQuery)` y
   `Map(TResponse) → IEnumerable<JobPosting>`. Para Himalayas, Get on Board, Jobicy, Remotive…
-- `AtsSource<TSettings>`: recorre la lista de empresas de los settings
-  (`TSettings : IHasCompanyBoards`). Para Greenhouse, Lever, Ashby.
+- `AtsSource<TSettings, TResponse>`: recorre la lista de empresas de los settings
+  (`TSettings : IHasCompanyBoards`) con una petición por tablero; `TResponse` es la forma de la
+  respuesta de cada ATS. Para Greenhouse, Lever, Ashby.
 
 ### Transversal (infraestructura, no del adaptador)
 
 - Registro automático: todo `IJobSource` del ensamblado `JobFinder.Sources` se registra por
   escaneo; no hay lista a mano.
-- `Microsoft.Extensions.Http.Resilience` con reintentos y timeout por fuente.
-- Limitador por fuente derivado de `RateLimitPolicy`; caché de respuestas en memoria/DB para no
-  pasar los límites gratuitos.
-- `User-Agent` genérico del proyecto, sin datos personales.
+- **Cliente HTTP compartido:**
+  - un solo cliente con nombre, `job-sources`, con `AddStandardResilienceHandler`: reintentos que
+    respetan `Retry-After` y timeouts, con **un circuito por dominio** (`SelectPipelineByAuthority`)
+    para que una fuente caída no corte a las demás;
+  - la clase base marca cada petición con el id de la fuente (`HttpRequestMessage.Options`); una
+    petición sin esa marca se rechaza.
+- **Limitador por fuente:**
+  - deriva de `RateLimitPolicy(Permits, Window)`: ventana fija con `TimeProvider`;
+  - `RateLimitHandler` va **dentro** de la resiliencia, así cada intento cuenta;
+  - sin cupo lanza `SourceRateLimitedException`, sin esperar ni reintentar;
+  - un `429` de la fuente también es `SourceRateLimitedException` (con su `Retry-After`, en segundos
+    o fecha): no se reintenta, no cuenta como falla del circuito y **bloquea la fuente** en el
+    limitador hasta que pase esa espera;
+  - en memoria hasta JF-005, que lo persiste junto con el caché de respuestas.
+- **`User-Agent`:** `JobFinder/0.1`, en `SourcesOptions` (sección `Sources`), validado al
+  arrancar (`ValidateOnStart`): solo tokens `Nombre/versión`, sin comentarios, correos, URL ni
+  dominios; `RateLimitHandler` lo impone en cada intento,
+  aunque el adaptador ponga otro.
 
 ### Suite de contrato
 
 `JobSourceContractTests<TSource>` (clase base abstracta). Cada fuente hereda una clase de test
 que apunta a su fixture `tests/JobFinder.Sources.ContractTests/Fixtures/<source-id>/*.json` y a un
-`HttpMessageHandler` falso. Verifica, como mínimo:
+`HttpMessageHandler` falso. Las comprobaciones 2 a 4 miran lo que entrega el adaptador **antes**
+de la validación de la base (que descartaría o limpiaría el error). Verifica, como mínimo:
 
 1. Descriptor válido (`Id` kebab-case, `RateLimit` presente, atribución si `docs/sources.md` la exige).
 2. Todo `JobPosting` tiene `ApplyUrl` absoluta `https`, `Title`, `Company`, `ExternalId` no vacíos.
 3. `ExternalId` único dentro de la respuesta.
 4. Países en ISO alfa-2 válido; regiones dentro del vocabulario.
-5. `DescriptionText` sin etiquetas HTML.
+5. `DescriptionText` sin marcado HTML sin convertir (etiqueta abierta y cerrada, `br`, Word,
+   `<?xml`, o etiqueta que quedó escapada como `&lt;p&gt;`). Una mención suelta como `<script>`
+   es contenido y no cuenta, igual que el marcado que la fuente mandó escapado como contenido
+   (se compara con la descripción original del adaptador).
 6. Respuesta vacía → secuencia vacía, sin excepción. Respuesta malformada → excepción tipada
    `SourceResponseException`, nunca `NullReferenceException`.
 7. Cancelación respetada.

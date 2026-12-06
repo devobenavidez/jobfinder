@@ -176,3 +176,82 @@ Tailwind. Detalle en `docs/architecture.md` §6.
 - Material y CDK salen con la misma versión que Angular: una actualización menos que coordinar.
 **Feature:** JF-001
 **Status:** accepted
+
+---
+
+## ADR-007 — [2026-12] Contrato de fuentes de empleo
+
+**Contexto:** JF-002 crea el puerto de fuentes que anticipa ADR-002. De él dependen las primeras
+fuentes (JF-003), las ATS (JF-008) y la búsqueda (JF-005), que decide la elegibilidad con lo que
+entrega cada fuente. Las fuentes difieren en forma, calidad y términos de uso (Remotive permite ~4
+llamadas al día; Remote OK exige atribución). Cambiar el contrato después obliga a tocar cada
+adaptador y su fixture.
+
+**Decisión:**
+1. **Contrato puro en `JobFinder.Sources.Abstractions`**, sin paquetes ni referencias. Contiene:
+   - el puerto y sus datos: `IJobSource`, `SourceDescriptor`, `SourceQuery`, `JobPosting`;
+   - los enums y tipos de valor;
+   - el vocabulario cerrado de regiones (`Regions`) y la lista ISO 3166-1 alfa-2 (`CountryCodes`);
+   - las excepciones tipadas `SourceResponseException` y `SourceRateLimitedException`.
+
+   `Modules` depende solo de esto.
+2. **El trabajo común vive en las clases base de `JobFinder.Sources`**
+   (`JsonApiSource<TResponse>`, `AtsSource<TSettings, TResponse>`; corregido el 2026-12-06 por la
+   enmienda de JF-002):
+   - hacen el HTTP, deserializan y convierten el HTML a texto;
+   - **validan cada oferta antes de entregarla**: la inválida se descarta y se registra en el log
+     (SRC-008), y un `ExternalId` repetido conserva la primera.
+
+   El adaptador solo implementa `BuildRequest` y `Map`.
+3. **Lo desconocido queda vacío** (SRC-001): el adaptador nunca supone países, regiones, salario,
+   seniority ni modalidad.
+4. **Términos de uso en el código de la fuente:**
+   - `SourceDescriptor` declara `RateLimitPolicy(Permits, Window)` y `Attribution`;
+   - un test exige que el `Id` de cada fuente real esté en `docs/sources.md`.
+5. **Un cliente HTTP compartido** (`job-sources`):
+   - resiliencia estándar (reintentos con `Retry-After`, timeouts), con un circuito por dominio.
+     *Ajustado el 2026-12-06 por las enmiendas de JF-002 (Correcciones de la verificación, Segunda y
+     Tercera verificación):* un `429` no se reintenta ni cuenta para el circuito; es
+     `SourceRateLimitedException` y bloquea la fuente hasta su `Retry-After`;
+   - `RateLimitHandler` **dentro** de la resiliencia, para que cada intento consuma cupo;
+   - sin cupo, lanza `SourceRateLimitedException`, que no se reintenta ni espera (SRC-010);
+   - el limitador es de ventana fija por fuente, con `TimeProvider` y **en memoria** hasta JF-005,
+     que lo persiste;
+   - `User-Agent` genérico configurado en `SourcesOptions` y validado al arrancar (SRC-011).
+     *Ajustado el 2026-12-06 (JF-002, Tercera verificación):* por defecto `JobFinder/0.1`, solo
+     tokens `Nombre/versión` (sin correo, URL ni dominio) e impuesto en cada intento.
+6. **Registro por escaneo de ensamblado** (SRC-012): no hay lista de fuentes a mano.
+7. **HTML → texto con AngleSharp** (MIT, parser HTML5) y un recorrido propio que respeta los bloques
+   y decodifica entidades. *Precisado el 2026-12-06 (JF-002, Tercera verificación):* una etiqueta
+   escapada es contenido, no marcado; solo una descripción escapada entera se convierte.
+8. **Suite de contrato** `JobSourceContractTests<TSource>`:
+   - cubre las 7 comprobaciones de `docs/architecture.md` §2;
+   - se prueba con dos fuentes de mentira (JSON y ATS) que viven solo en
+     `JobFinder.Sources.ContractTests`.
+
+**Alternativas consideradas:**
+- Clases base y validación dentro de `Sources.Abstractions` — descartada: arrastraría AngleSharp y
+  HTTP hacia `Modules`, que solo debe conocer el contrato.
+- Rechazar la respuesta entera si una oferta es inválida — descartada: un dato malo de la fuente
+  dejaría la búsqueda sin resultados; se prefiere descartar y registrar.
+- Esperar a que se libere cupo al llegar al límite — descartada: con límites diarios (Remotive) la
+  espera es de horas; cortar y avisar es explícito.
+- Limitador fuera de la resiliencia — descartada: los reintentos saldrían sin contar y podrían
+  superar el límite real.
+- Un cliente HTTP con nombre por fuente — pospuesta: hoy ninguna fuente necesita timeouts propios;
+  se puede pasar a eso sin tocar el contrato.
+- Limpiar HTML con regex o HtmlAgilityPack — descartadas: la regex rompe con HTML real; con
+  HtmlAgilityPack, que no sigue el algoritmo HTML5, había que escribir el mismo recorrido.
+- Persistir el contador ya — descartada para JF-002: agrega tabla y migración y nada llama a fuentes
+  reales hasta JF-005.
+
+**Consecuencias:**
+- Agregar una fuente es un adaptador, un fixture y una clase de test (`/add-source`); un cambio
+  de contrato es nivel Contrato y toca todos los adaptadores.
+- El limitador en memoria se reinicia con la API: riesgo aceptado hasta JF-005, que no cierra sin
+  persistirlo.
+- `SettingsType` como `Type?` acopla el contrato a reflexión. Se revisa en JF-004, cuando el wizard
+  lo use.
+- Dependencia nueva: AngleSharp 1.11.0 (reciente, 2026-11-24; si falla, se fija la 1.10.x).
+**Feature:** JF-002
+**Status:** accepted
