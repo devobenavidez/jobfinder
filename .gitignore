@@ -16,3 +16,7 @@ agent/outbox/
 # Local
 .env
 *.local.json
+
+# Cobertura
+coverage/
+TestResults/

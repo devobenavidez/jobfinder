@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Módulos por vertical slice. Puede depender de Persistence y de Sources.Abstractions,
+       NUNCA de JobFinder.Sources (lo verifica Architecture_modules_do_not_reference_concrete_sources). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JobFinder.Persistence\JobFinder.Persistence.csproj" />
+    <ProjectReference Include="..\JobFinder.Sources.Abstractions\JobFinder.Sources.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

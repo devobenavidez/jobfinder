@@ -1,0 +1,32 @@
+<main class="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
+  <header>
+    <h1 class="text-3xl font-semibold text-green-700">JobFinder</h1>
+    <p class="text-gray-600">Buscador personal de empleo</p>
+  </header>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Estado del sistema</mat-card-title>
+    </mat-card-header>
+    <mat-card-content class="pt-4">
+      @if (health.loading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Consultando la API" />
+      } @else if (health.error(); as error) {
+        <p data-testid="health-error" class="text-red-700" role="alert">{{ error }}</p>
+      } @else if (health.health(); as h) {
+        <dl class="grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2">
+          <dt>API</dt>
+          <dd data-testid="health-status">
+            <span [class]="badge(h.status)">{{ h.status }}</span>
+          </dd>
+          <dt>Base de datos</dt>
+          <dd data-testid="health-database">
+            <span [class]="badge(h.database)">{{ h.database }}</span>
+          </dd>
+        </dl>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <router-outlet />
+</main>

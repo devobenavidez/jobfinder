@@ -78,8 +78,10 @@ Agregar una **fuente nueva** que cabe en el contrato existente tiene su propio c
 
 - **Backend:** .NET 10, Minimal API, monolito modular; puertos y adaptadores **solo en los bordes**
   (fuentes de empleo y puente al agente). EF Core + PostgreSQL (Docker Compose local).
-- **Frontend:** Angular (standalone, signals, SignalStore), cliente HTTP generado desde OpenAPI.
-- **Tests:** xUnit, suite de contrato de conectores con fixtures, Testcontainers para Postgres.
+- **Frontend:** Angular 22 (standalone, zoneless, signals, SignalStore), Angular Material + Tailwind 4,
+  cliente HTTP generado desde OpenAPI con ng-openapi-gen.
+- **Tests:** xUnit v3 sobre Microsoft.Testing.Platform, AwesomeAssertions, suite de contrato de
+  conectores con fixtures, Testcontainers para Postgres; Vitest en el frontend.
 - **Entorno:** Windows 11, PowerShell 7, Docker Desktop. Solo local.
 
 ---

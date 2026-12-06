@@ -1,0 +1,40 @@
+// Tema de Angular Material (Material 3). Vive separado de styles.css: Material se tematiza con
+// mixins de Sass y Tailwind 4 se procesa con PostCSS; mezclarlos en un solo archivo obliga a que
+// Sass intente resolver los @import de Tailwind.
+//
+// Material emite sus estilos sin @layer y Tailwind 4 los suyos dentro de capas: por eso el reset de
+// Tailwind (capa base) no rompe los componentes de Material. Para ajustar un componente de Material
+// se usan sus mixins de overrides (mat.<componente>-overrides), no utilidades de Tailwind.
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$green-palette,
+        tertiary: mat.$cyan-palette,
+      ),
+      typography: (
+        plain-family: (
+          system-ui,
+          'Segoe UI',
+          sans-serif,
+        ),
+        brand-family: (
+          system-ui,
+          'Segoe UI',
+          sans-serif,
+        ),
+      ),
+      density: 0,
+    )
+  );
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}

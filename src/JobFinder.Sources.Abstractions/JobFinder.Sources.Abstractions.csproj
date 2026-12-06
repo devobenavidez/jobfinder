@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- El contrato de fuentes (ADR-002). Sin referencias a otros proyectos de JobFinder:
+       lo verifica Architecture_sources_abstractions_has_no_project_references. Contenido: JF-002. -->
+</Project>

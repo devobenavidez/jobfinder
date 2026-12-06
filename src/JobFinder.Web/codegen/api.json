@@ -1,0 +1,14 @@
+{
+  "$schema": "../node_modules/ng-openapi-gen/ng-openapi-gen-schema.json",
+  "input": "../../openapi/jobfinder-api.json",
+  "output": "src/app/api/generated",
+  "ignoreUnusedModels": false,
+  "removeStaleFiles": true,
+  "modelIndex": false,
+  "serviceIndex": false,
+  "functionIndex": false,
+  "module": false,
+  "services": true,
+  "promises": false,
+  "enumStyle": "alias"
+}

@@ -1,0 +1,22 @@
+# Basado en el .gitattributes de SVP (SVP-83). El chequeo de drift del cliente OpenAPI compara
+# archivos generados: si el fin de línea dependiera del core.autocrlf de cada máquina, el mismo
+# archivo daría bytes distintos. La normalización se hace en la frontera con git, donde no se olvida.
+* text=auto eol=lf
+
+*.sh        text eol=lf
+*.ps1       text eol=lf
+Dockerfile  text eol=lf
+*.sql       text eol=lf
+*.json      text eol=lf
+*.yaml      text eol=lf
+*.yml       text eol=lf
+
+# Binarios
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.pdf   binary
+*.docx  binary
+*.zip   binary
+*.dll   binary
+*.exe   binary

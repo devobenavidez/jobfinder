@@ -1,0 +1,38 @@
+<Project>
+
+  <!-- Reglas de compilación compartidas. Basado en SVP/SVP/Directory.Build.props, con una diferencia
+       deliberada: este archivo NO agrega paquetes según el nombre del proyecto (en SVP ese mecanismo
+       metió dependencias en proyectos que no las usaban, TD-085). Cada .csproj declara lo suyo;
+       las versiones viven en Directory.Packages.props. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- Greenfield: los warnings son errores desde el día uno (SVP los tiene en false por brownfield).
+         Si un analizador molesta, se ajusta la regla puntual en .editorconfig, nunca se apaga aquí. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+
+    <!-- NuGetAudit: un advisory nuevo rompe el restore en vez de perderse en el log (SVP-76). -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+
+    <!-- Lockfiles: restore reproducible; restore en modo locked falla si alguien cambia
+         una versión sin actualizar el lock. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+
+    <!-- Los comentarios XML alimentan el documento OpenAPI. 1591 = miembro público sin comentario. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Product>JobFinder</Product>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+</Project>

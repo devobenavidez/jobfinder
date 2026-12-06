@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- El documento OpenAPI se exporta en cada build: es la fuente del cliente Angular (ADR-005). -->
+    <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
+    <OpenApiDocumentsDirectory>$(MSBuildThisFileDirectory)..\..\openapi</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name jobfinder-api</OpenApiGenerateDocumentsOptions>
+    <UserSecretsId>jobfinder-api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JobFinder.Modules\JobFinder.Modules.csproj" />
+    <ProjectReference Include="..\JobFinder.Persistence\JobFinder.Persistence.csproj" />
+    <ProjectReference Include="..\JobFinder.Sources\JobFinder.Sources.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="JobFinder.Modules.Tests" />
+  </ItemGroup>
+</Project>

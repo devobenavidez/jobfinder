@@ -170,7 +170,14 @@ Modules/Applications/
 
 ## 5. Persistencia
 
-- PostgreSQL 17 en `docker-compose.yml`; cadena de conexión en `user-secrets`/`appsettings.Development.json`.
+- PostgreSQL 18 (`postgres:18.7-alpine`) en `docker-compose.yml`, escuchando solo en
+  `127.0.0.1:5434` con auth `trust`: base local de un único usuario, sin contraseñas en el repo.
+  Los tests usan la misma etiqueta (`tests/JobFinder.Modules.Tests/Infrastructure/PostgresImage.cs`).
+- Cadena de conexión `ConnectionStrings:JobFinder` en `appsettings.json`; para apuntar a otra base,
+  `dotnet user-secrets` o variable de entorno (nunca una contraseña en archivos versionados).
+- Migraciones: `dotnet ef migrations add <Nombre> --project src/JobFinder.Persistence --output-dir Migrations`
+  y `dotnet ef database update --project src/JobFinder.Persistence` (herramienta local en `dotnet-tools.json`).
+  Historial en `__ef_migrations_history`. Las migraciones son código generado (`.editorconfig`).
 - EF Core code-first con migraciones en `JobFinder.Persistence/Migrations`.
 - `jsonb` para settings por perfil/fuente y para `Extra`; `tsvector` generado sobre título + descripción.
 - Las postulaciones guardan **snapshot** de la oferta (título, empresa, descripción, URLs) al aplicar.
@@ -181,13 +188,23 @@ Modules/Applications/
 
 ## 6. Frontend (Angular)
 
-- Standalone components, signals, `@ngrx/signals` SignalStore por feature.
+- Angular 22, standalone, zoneless, `strict` + `strictTemplates`, `OnPush` obligatorio (lint).
+  Dependencias con `inject()`.
+- UI: **Angular Material** (Material 3) para componentes + **Tailwind 4** para layout y utilidades
+  (ADR-006). El tema vive en `src/material-theme.scss`; Tailwind en `src/styles.css`. Para ajustar un
+  componente de Material se usan sus mixins `mat.<componente>-overrides`, no utilidades de Tailwind.
+- Estado con `@ngrx/signals` SignalStore por feature; los stores llaman al cliente generado, nunca a
+  `HttpClient` directo.
 - Estructura por feature: `profiles/`, `jobs/`, `applications/`, `agent/`, `shared/`.
-- Cliente HTTP **generado** desde el OpenAPI de la API (ADR-005) en `src/app/api/` — nunca se edita
-  a mano.
+- Cliente HTTP **generado** con ng-openapi-gen desde `openapi/jobfinder-api.json` (ADR-005), en
+  `src/app/api/generated/` — nunca se edita a mano. `npm run generate` lo regenera;
+  `npm run api:check` falla si no coincide con el OpenAPI (lo corre `verify`).
+- En desarrollo la web llama a la API por el proxy (`proxy.conf.json` → `http://localhost:5080`);
+  sin CORS.
 - Wizard de perfiles con formularios reactivos tipados; el paso de fuentes genera los campos desde
   el esquema de settings que expone la API por fuente.
-- Tests de componentes y stores con el runner que trae el CLI de Angular.
+- Tests con Vitest (builder `@angular/build:unit-test`); cobertura excluye lo generado.
+- Versiones exactas (`.npmrc` `save-exact`), Node fijado en `.nvmrc` y `engines`.
 
 ---
 
@@ -203,6 +220,11 @@ Modules/Applications/
 - Un test por regla pedida, nombrado con el ID: `APP_003_marks_stale_after_21_days_without_change`.
 - Bug: primero el test que falla, después el arreglo.
 - Esperas asíncronas sin `Task.Delay` fijo: `TimeProvider` falso o sondeo con timeout.
+- Runner: Microsoft.Testing.Platform (`global.json`) con xUnit v3 y AwesomeAssertions.
+  `dotnet test --solution JobFinder.slnx`. Los tests que necesitan Docker llevan
+  `[Trait("Category", "Integration")]`.
+- `CA1707` está desactivado solo en `tests/` para permitir nombres con el ID de la regla.
+- `tests/JobFinder.Architecture.Tests` vigila las dependencias de §1 leyendo los `.csproj`.
 
 ---
 
@@ -211,8 +233,10 @@ Modules/Applications/
 `pwsh scripts/verify.ps1 [-Scope all|backend|frontend] [-Fast]`
 
 - Exit `0` OK · `1` violación · `2` no pude verificar (falta herramienta, Docker apagado…).
-- Backend: `dotnet build` (warnings como error en proyectos nuevos) + `dotnet test`
-  (`-Fast` excluye integración con Testcontainers).
-- Frontend: build + tests de Angular; cliente OpenAPI regenerado y sin diferencias.
+- Backend: `dotnet restore --locked-mode` (NuGetAudit) → `dotnet build` (warnings como error; exporta
+  `openapi/jobfinder-api.json`) → `dotnet test` (`-Fast` excluye `Category=Integration`). Si Docker
+  no responde y no se pasó `-Fast`, el resultado es exit 2.
+- Frontend: ESLint (`--max-warnings 0`) → Prettier → cliente OpenAPI al día → `ng build` → `ng test`.
+- Exit 8 de Microsoft.Testing.Platform (un proyecto sin tests) se acepta con nota visible.
 - Lo que no existe aún se reporta como **omitido** con motivo; nunca se reporta como verde lo que
   no corrió.

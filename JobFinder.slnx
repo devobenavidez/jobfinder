@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/JobFinder.Api/JobFinder.Api.csproj" />
+    <Project Path="src/JobFinder.Modules/JobFinder.Modules.csproj" />
+    <Project Path="src/JobFinder.Persistence/JobFinder.Persistence.csproj" />
+    <Project Path="src/JobFinder.Sources.Abstractions/JobFinder.Sources.Abstractions.csproj" />
+    <Project Path="src/JobFinder.Sources/JobFinder.Sources.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/JobFinder.Architecture.Tests/JobFinder.Architecture.Tests.csproj" />
+    <Project Path="tests/JobFinder.Modules.Tests/JobFinder.Modules.Tests.csproj" />
+    <Project Path="tests/JobFinder.Sources.ContractTests/JobFinder.Sources.ContractTests.csproj" />
+  </Folder>
+</Solution>

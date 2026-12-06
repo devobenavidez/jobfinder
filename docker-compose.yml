@@ -1,0 +1,28 @@
+# Postgres local de JobFinder (ADR-003). Uso: docker compose up -d
+#
+# Escucha SOLO en 127.0.0.1 y con auth "trust": es una base de desarrollo local de un único usuario,
+# y así no existe ninguna contraseña en archivos del repo (JF-001, enmienda 2026-12-05).
+# La etiqueta de la imagen es la misma que usan los tests con Testcontainers: si se cambia aquí,
+# se cambia en tests/JobFinder.Modules.Tests/Infrastructure/PostgresImage.cs.
+name: jobfinder
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jobfinder
+      POSTGRES_USER: jobfinder
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobfinder -d jobfinder"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

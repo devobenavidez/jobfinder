@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Adaptadores concretos, uno por carpeta. Solo los referencia el host (JobFinder.Api). -->
+  <ItemGroup>
+    <ProjectReference Include="..\JobFinder.Sources.Abstractions\JobFinder.Sources.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

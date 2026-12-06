@@ -138,3 +138,41 @@ la API actual.
 **Consecuencias:** el contrato HTTP lo define el código; los cambios incompatibles se detectan al
 regenerar el cliente y al compilar Angular.
 **Status:** accepted
+
+---
+
+## ADR-006 — [2026-12] Angular Material + Tailwind en lugar de PrimeNG 22
+
+**Contexto:** el diseño de JF-001 eligió PrimeNG + Tailwind. Al construirlo, PrimeNG 22 resultó
+publicado bajo la **PrimeUI License** de PrimeTek (`LICENSE.md` de `primeng@22.1.6`), ya no MIT:
+- exige una *license key*; sin ella la app muestra "Invalid PrimeUI License" en todas las páginas
+  (comprobado en JobFinder);
+- la *Community License* es gratuita para personas y empresas pequeñas (< USD 1M de ingresos,
+  < 5 desarrolladores, < 10 empleados, < USD 3M de inversión), pero requiere registro y renovación
+  anual; el resto necesita la licencia comercial por desarrollador;
+- quitar o esquivar la verificación de licencia no está permitido.
+
+Las versiones community hasta la 21.x siguen siendo MIT (`LICENSE.md` de `primeng@21.1.3`; solo las
+`-lts` son de pago), pero no soportan Angular 22.
+
+**Decisión:** **Angular Material 22 (Material 3, MIT) para componentes + Tailwind 4 para layout y
+utilidades.** El tema vive en `src/material-theme.scss` (`mat.theme`); Tailwind en `src/styles.css`.
+Los componentes de Material se ajustan con sus mixins `mat.<componente>-overrides`, no con clases de
+Tailwind. Detalle en `docs/architecture.md` §6.
+
+**Alternativas consideradas:**
+- PrimeNG 22 con Community License — descartada: dependencia de una key con renovación anual en un
+  repo público y de unos términos que ya cambiaron una vez.
+- Fijar PrimeNG 21 (MIT) — descartada: obliga a quedarse en Angular 21 y sin actualizaciones de la
+  librería.
+- Solo Angular CDK + Tailwind (componentes propios) — descartada: hay que construir y mantener
+  accesibilidad de diálogos, stepper, tablas y formularios que Material ya trae.
+
+**Consecuencias:**
+- Estética Material; personalizarla más allá del tema cuesta más que con un preset de PrimeNG.
+- Sin una tabla "todo incluido" como `p-table`: filtros y paginación se arman con `mat-table` +
+  `mat-paginator` + `mat-sort` cuando lleguen las pantallas de ofertas (JF-005).
+- Bundle inicial de 276 kB frente a 514 kB con PrimeNG (presupuesto por defecto de 500 kB).
+- Material y CDK salen con la misma versión que Angular: una actualización menos que coordinar.
+**Feature:** JF-001
+**Status:** accepted
