@@ -15,17 +15,6 @@ public sealed partial class JobicySource(SourceDependencies dependencies) : Json
     private const string SearchUrl = "https://jobicy.com/api/jobs?count=100";
     private const int MaxTagLength = 140;
 
-    /// <summary>Regiones de <c>jobGeo</c> con equivalente en el vocabulario cerrado.</summary>
-    private static readonly Dictionary<string, string> RegionNames = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Anywhere"] = Regions.Worldwide, // el spec: "Anywhere is returned when no region is specified"
-        ["LATAM"] = Regions.Latam,
-        ["EMEA"] = Regions.Emea,
-        ["APAC"] = Regions.Apac,
-        ["Europe"] = Regions.Europe,
-        ["North America"] = Regions.NorthAmerica,
-    };
-
     /// <inheritdoc />
     public override SourceDescriptor Descriptor { get; } = new(
         "jobicy",
@@ -113,7 +102,7 @@ public sealed partial class JobicySource(SourceDependencies dependencies) : Json
         var regions = new List<string>();
         foreach (string part in (geo ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (RegionNames.TryGetValue(part, out string? region))
+            if (RegionNames.ToRegion(part) is { } region)
             {
                 AddOnce(regions, region);
             }
