@@ -231,6 +231,13 @@ Modules/Applications/
 - UI: **Angular Material** (Material 3) para componentes + **Tailwind 4** para layout y utilidades
   (ADR-006). El tema vive en `src/material-theme.scss`; Tailwind en `src/styles.css`. Para ajustar un
   componente de Material se usan sus mixins `mat.<componente>-overrides`, no utilidades de Tailwind.
+- **Paleta Selrole** (marca visible del producto; el código sigue como `JobFinder`): tokens
+  `--selrole-*` en `src/styles.css`, con modo oscuro por `data-theme="dark"` en `<html>`. Material
+  toma sus colores de esos tokens (`mat.theme-overrides` en `material-theme.scss`) y Tailwind los
+  expone como utilidades (`bg-surface`, `text-fg-secondary`, `bg-success/15`…). Nunca colores fijos
+  de Tailwind (`text-green-700`) ni hex en componentes. `*-solid` es el relleno con texto blanco
+  (contraste AA); `text-muted` solo para deshabilitado. `ThemeStore` (`shared/`) cambia y recuerda
+  el modo; sin preferencia guardada sigue la del sistema.
 - Estado con `@ngrx/signals` SignalStore por feature; los stores llaman al cliente generado, nunca a
   `HttpClient` directo.
 - Estructura por feature: `profiles/`, `jobs/`, `applications/`, `agent/`, `shared/`.

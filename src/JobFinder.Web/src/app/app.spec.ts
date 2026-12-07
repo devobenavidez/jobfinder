@@ -14,6 +14,17 @@ function render(getHealth: () => ReturnType<HealthService['getHealth']>) {
 }
 
 describe('App', () => {
+  it('shows the Selrole brand and a theme toggle', async () => {
+    const fixture = render(() => of<HealthResponse>({ status: 'Healthy', database: 'Healthy' }));
+
+    await fixture.whenStable();
+
+    const brand = fixture.nativeElement.querySelector('[data-testid="brand"]');
+    const toggle = fixture.nativeElement.querySelector('[data-testid="theme-toggle"]');
+    expect(brand?.textContent).toContain('Selrole');
+    expect(toggle).not.toBeNull();
+  });
+
   it('shows the API and database state returned by the generated client', async () => {
     const fixture = render(() => of<HealthResponse>({ status: 'Healthy', database: 'Healthy' }));
 

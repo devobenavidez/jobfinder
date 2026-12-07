@@ -5,6 +5,10 @@
 // Material emite sus estilos sin @layer y Tailwind 4 los suyos dentro de capas: por eso el reset de
 // Tailwind (capa base) no rompe los componentes de Material. Para ajustar un componente de Material
 // se usan sus mixins de overrides (mat.<componente>-overrides), no utilidades de Tailwind.
+//
+// Colores: la base es una paleta de Material cercana a la marca (azure + green, para los tonos que
+// Material deriva) y los tokens de sistema principales se reemplazan por la paleta Selrole
+// (--selrole-* en styles.css). Como son variables CSS, el modo oscuro solo cambia data-theme.
 @use '@angular/material' as mat;
 
 html {
@@ -12,8 +16,9 @@ html {
   @include mat.theme(
     (
       color: (
-        primary: mat.$green-palette,
-        tertiary: mat.$cyan-palette,
+        primary: mat.$azure-palette,
+        tertiary: mat.$green-palette,
+        theme-type: color-scheme,
       ),
       typography: (
         plain-family: (
@@ -30,11 +35,40 @@ html {
       density: 0,
     )
   );
+  @include mat.theme-overrides(
+    (
+      primary: var(--selrole-primary-solid),
+      on-primary: var(--selrole-text-on-primary),
+      primary-container: var(--selrole-primary-soft),
+      on-primary-container: var(--selrole-text-primary),
+      tertiary: var(--selrole-accent-solid),
+      on-tertiary: var(--selrole-text-on-primary),
+      tertiary-container: var(--selrole-accent-soft),
+      on-tertiary-container: var(--selrole-accent-ink),
+      error: var(--selrole-error),
+      background: var(--selrole-bg),
+      on-background: var(--selrole-text-primary),
+      surface: var(--selrole-surface),
+      on-surface: var(--selrole-text-primary),
+      on-surface-variant: var(--selrole-text-secondary),
+      surface-container-lowest: var(--selrole-surface),
+      surface-container-low: var(--selrole-surface),
+      surface-container: var(--selrole-surface-muted),
+      surface-container-high: var(--selrole-surface-muted),
+      surface-container-highest: var(--selrole-surface-muted),
+      outline: var(--selrole-text-muted),
+      outline-variant: var(--selrole-border),
+    )
+  );
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  background: var(--selrole-bg);
+  color: var(--selrole-text-primary);
   font: var(--mat-sys-body-medium);
 }

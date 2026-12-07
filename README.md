@@ -1,7 +1,8 @@
-# JobFinder
+# Selrole
 
-Buscador personal de empleo, local: consulta fuentes de empleo gratuitas, filtra y puntúa ofertas
+**Selrole** (selector de roles) es un buscador personal de empleo, local: consulta fuentes de empleo gratuitas, filtra y puntúa ofertas
 según perfiles de búsqueda, guarda la URL para aplicar y hace seguimiento de postulaciones.
+En el código, la solución y la base de datos el proyecto sigue llamándose `JobFinder`.
 
 Cómo se trabaja en este repo (ODD, niveles de ceremonia, invariantes): [`CLAUDE.md`](CLAUDE.md).
 Arquitectura: [`docs/architecture.md`](docs/architecture.md) · Decisiones: [`docs/decisions.md`](docs/decisions.md) ·

@@ -1,2 +1,98 @@
-/* Tailwind 4 para layout y utilidades. El tema de Material está en material-theme.scss. */
+/* Tailwind 4 para layout y utilidades. El tema de Material está en material-theme.scss y toma sus
+   colores de estos tokens, así Material y Tailwind comparten una sola paleta (Selrole). */
 @import 'tailwindcss';
+
+/* Modo oscuro por atributo (ThemeStore lo pone en <html>), no por prefers-color-scheme. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ---- Paleta Selrole ------------------------------------------------------------------------
+   Ajustes de contraste (WCAG AA 4,5:1 para texto normal) sobre la paleta original:
+   - *-solid: relleno de botones con texto blanco. El acento #10B981 con blanco da 2,5:1, así que
+     el relleno usa #059669; en oscuro el primario de relleno es #2563EB (#3B82F6 da 3,7:1).
+   - accent-ink: texto sobre accent-soft (badges de coincidencia).
+   - text-muted es solo para deshabilitado (2,6:1 sobre blanco), nunca para texto informativo.
+   - El modo oscuro define sus propios estados semánticos (los del claro se apagan sobre fondo oscuro). */
+:root {
+  /* Marca */
+  --selrole-primary: #1e40af;
+  --selrole-primary-hover: #1d4ed8;
+  --selrole-primary-soft: #dbeafe;
+  --selrole-primary-solid: #1e40af;
+
+  --selrole-accent: #10b981;
+  --selrole-accent-hover: #059669;
+  --selrole-accent-soft: #dcfce7;
+  --selrole-accent-solid: #059669;
+  --selrole-accent-ink: #166534;
+
+  /* Superficies y fondos */
+  --selrole-bg: #f8fafc;
+  --selrole-surface: #ffffff;
+  --selrole-surface-muted: #f1f5f9;
+  --selrole-border: #e2e8f0;
+
+  /* Tipografía */
+  --selrole-text-primary: #0f172a;
+  --selrole-text-secondary: #64748b;
+  --selrole-text-muted: #94a3b8;
+  --selrole-text-on-primary: #ffffff;
+
+  /* Estados semánticos */
+  --selrole-success: #16a34a;
+  --selrole-warning: #d97706;
+  --selrole-error: #dc2626;
+  --selrole-info: #0284c7;
+}
+
+[data-theme='dark'] {
+  --selrole-primary: #3b82f6;
+  --selrole-primary-hover: #60a5fa;
+  --selrole-primary-soft: #1e3a8a;
+  --selrole-primary-solid: #2563eb;
+
+  --selrole-accent: #34d399;
+  --selrole-accent-hover: #10b981;
+  --selrole-accent-soft: #064e3b;
+  --selrole-accent-solid: #059669;
+  --selrole-accent-ink: #a7f3d0;
+
+  --selrole-bg: #0b1120;
+  --selrole-surface: #111827;
+  --selrole-surface-muted: #1e293b;
+  --selrole-border: #334155;
+
+  --selrole-text-primary: #f8fafc;
+  --selrole-text-secondary: #94a3b8;
+  --selrole-text-muted: #64748b;
+  --selrole-text-on-primary: #ffffff;
+
+  --selrole-success: #22c55e;
+  --selrole-warning: #f59e0b;
+  --selrole-error: #f87171;
+  --selrole-info: #38bdf8;
+}
+
+/* Tokens como utilidades de Tailwind: bg-surface, text-fg-secondary, border-border, bg-success/15… */
+@theme inline {
+  --color-primary: var(--selrole-primary);
+  --color-primary-hover: var(--selrole-primary-hover);
+  --color-primary-soft: var(--selrole-primary-soft);
+  --color-primary-solid: var(--selrole-primary-solid);
+  --color-accent: var(--selrole-accent);
+  --color-accent-hover: var(--selrole-accent-hover);
+  --color-accent-soft: var(--selrole-accent-soft);
+  --color-accent-solid: var(--selrole-accent-solid);
+  --color-accent-ink: var(--selrole-accent-ink);
+  --color-canvas: var(--selrole-bg);
+  --color-surface: var(--selrole-surface);
+  --color-surface-muted: var(--selrole-surface-muted);
+  --color-border: var(--selrole-border);
+  --color-fg: var(--selrole-text-primary);
+  --color-fg-secondary: var(--selrole-text-secondary);
+  --color-fg-muted: var(--selrole-text-muted);
+  --color-on-primary: var(--selrole-text-on-primary);
+  --color-success: var(--selrole-success);
+  --color-warning: var(--selrole-warning);
+  --color-error: var(--selrole-error);
+  --color-info: var(--selrole-info);
+}
