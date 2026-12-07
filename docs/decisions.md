@@ -380,3 +380,49 @@ así que el módulo `Jobs` no puede llevar la cuenta desde afuera.
 - Se cierra el riesgo aceptado en ADR-007 (limitador que se reinicia con la API). TD-004 sigue igual.
 **Feature:** JF-005
 **Status:** accepted
+
+## ADR-010 — [2026-12] Snapshot de la postulación según la política de caché de la fuente
+
+**Contexto:** una postulación (JF-006) es un dato del usuario que nunca se borra solo, y la
+arquitectura (§5) decía que guarda un snapshot de la oferta al aplicar. Pero Get on Board prohíbe
+guardar su contenido más de 24 h (§7.1 de sus términos; ADR-009 lo modela como `MaxAge`), y JF-005
+retira esas ofertas de `job_postings`. Guardar una copia completa en la postulación sería guardar la
+oferta por otra puerta; no guardar nada dejaría al usuario sin registro de dónde aplicó. Además, la
+postulación no puede depender de una fila que el retiro borra.
+
+**Decisión:**
+1. **El snapshot depende del `CachePolicy` de la fuente.**
+   - Sin `MaxAge`: snapshot completo (título, empresa, descripción, salario, ubicación, enlaces).
+   - Con `MaxAge`: solo título y empresa **confirmados o editados por el usuario** (prellenados al
+     marcar), enlace para aplicar y fecha. La descripción, el salario y la ubicación se leen vivos de
+     `job_postings` mientras la oferta esté vigente (JOB-011); después se muestra el aviso
+     "Oferta de <fuente>: contenido retirado según sus términos".
+   - Es genérico: ningún código especial para Get on Board en `Applications`.
+2. **La postulación apunta al grupo (`group_id`), sin FK a `job_postings`.** El retiro de JF-005 no
+   sabe de postulaciones y no las toca.
+3. **Nada archiva ni elimina una postulación salvo el usuario**, aunque su oferta se retire.
+4. **Identidad del grupo:** `posting_identities.key` es sha256 de `fuente|id externo` y sobrevive al
+   retiro. Seudoniza, no anonimiza (el id de Get on Board se puede adivinar desde la oferta pública);
+   se acepta porque la herramienta es local y la clave no guarda texto de la oferta. Esta nota
+   resuelve TD-010.
+
+**Alternativas consideradas:**
+- Snapshot completo también para Get on Board — descartada: lectura discutible de §7.1; la
+  postulación sería una copia de la oferta sin límite de tiempo.
+- Guardar solo el enlace — descartada: se pierde el registro de qué cargo y qué empresa.
+- Guardar título y empresa automáticamente, sin confirmación — descartada: sigue siendo una copia de
+  la API; confirmados por el usuario pasan a ser su dato.
+- FK a `job_postings` con un retiro que se salte las postuladas — descartada: §7.1 no lo permite y
+  acopla el retiro de `Jobs` con `Applications`.
+- Reglas por fuente dentro de `Applications` — descartada: rompe ADR-002 y ADR-009 (los términos
+  viven en el descriptor de la fuente).
+
+**Consecuencias:**
+- Las postulaciones de Get on Board tienen menos detalle pasadas 24 h; quien quiera conservarlo puede
+  pegarlo en una nota propia (una nota del usuario es su dato).
+- Una postulación puede tener distinto detalle según la fuente; la pantalla lo muestra con el aviso
+  de contenido retirado, no como un error.
+- Aplica a cualquier fuente futura con `MaxAge` (p. ej. las ATS de JF-008) sin tocar `Applications`.
+- Se amplía `docs/architecture.md` §5. Se cierra TD-010.
+**Feature:** JF-006
+**Status:** accepted

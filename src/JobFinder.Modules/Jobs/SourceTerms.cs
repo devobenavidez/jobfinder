@@ -18,4 +18,8 @@ public static class SourceTerms
         TimeSpan? strictest = registered.Select(d => d.Cache.MaxAge).Where(m => m is not null).Min();
         return strictest is { } s && s < UnknownSourceFloor ? s : UnknownSourceFloor;
     }
+
+    /// <summary>Antigüedad máxima de una fuente: la que declara, o la de una no registrada si ya no está.</summary>
+    public static TimeSpan? MaxAgeOf(IReadOnlyCollection<SourceDescriptor> registered, string sourceId) =>
+        registered.FirstOrDefault(d => d.Id == sourceId) is { } descriptor ? descriptor.Cache.MaxAge : UnknownSourceMaxAge(registered);
 }

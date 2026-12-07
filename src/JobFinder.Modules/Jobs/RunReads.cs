@@ -21,9 +21,9 @@ internal static class RunReads
         JsonSerializer.Deserialize<List<SourceRunStatus>>(run.Sources, Json) ?? []);
 
     /// <summary>Enlace de una oferta con el nombre de su fuente (JOB-008).</summary>
-    public static PostingLink Link(JobPosting p, string sourceName) => new(
+    public static PostingLink Link(JobPosting p, string sourceName, bool contentExpires = false) => new(
         p.SourceId, sourceName, p.ExternalId, p.Title, p.Company, p.ApplyUrl, p.DetailUrl,
-        p.Mode, p.AllowedCountries, p.AllowedRegions, p.Salary, p.Seniority?.ToString(), p.PublishedAt);
+        p.Mode, p.AllowedCountries, p.AllowedRegions, p.Salary, p.Seniority?.ToString(), p.PublishedAt, contentExpires);
 
     public static string SerializeSnapshot(Dictionary<Guid, PostingLink> links) => JsonSerializer.Serialize(links, Json);
 
@@ -64,6 +64,11 @@ internal static class RunReads
             .Where(s => s.ProfileId == run.ProfileId && groupIds.Contains(s.GroupId))
             .ToDictionaryAsync(s => s.GroupId, s => s.FirstSeenAt, cancellationToken)
             .ConfigureAwait(false);
+        // APP-008: la postulación del grupo, en esta ejecución y en las siguientes.
+        Dictionary<Guid, RunApplication> applications = await db.Applications.AsNoTracking()
+            .Where(a => a.GroupId != null && groupIds.Contains(a.GroupId.Value))
+            .ToDictionaryAsync(a => a.GroupId!.Value, a => new RunApplication(a.Id, a.Status), cancellationToken)
+            .ConfigureAwait(false);
 
         List<RunResultItem> items = [.. run.Results
             .Select(result => new RunResultItem(
@@ -75,7 +80,8 @@ internal static class RunReads
                 result.EligibilityConfirmed,
                 result.IsNew,
                 firstSeen.GetValueOrDefault(result.GroupId, run.StartedAt),
-                visibility.Links(result)))
+                visibility.Links(result),
+                applications.GetValueOrDefault(result.GroupId)))
             .Where(item => item.Postings.Count > 0)];
         items = ResultOrder.Sort(items);
 
@@ -126,7 +132,7 @@ internal static class RunReads
                 }
                 else if (_live.TryGetValue(id, out StoredPosting? stored) && IsCurrent(stored))
                 {
-                    links.Add(Link(JsonSerializer.Deserialize<JobPosting>(stored.Data, Json)!, Name(stored.SourceId)));
+                    links.Add(Link(JsonSerializer.Deserialize<JobPosting>(stored.Data, Json)!, Name(stored.SourceId), MaxAge(stored.SourceId) is not null));
                 }
             }
 
@@ -151,9 +157,11 @@ internal static class RunReads
         /// </summary>
         private bool IsCurrent(StoredPosting stored)
         {
-            TimeSpan? max = _sources.TryGetValue(stored.SourceId, out SourceDescriptor? d) ? d.Cache.MaxAge : _unknownMaxAge;
+            TimeSpan? max = MaxAge(stored.SourceId);
             return max is null || _now - stored.LastConfirmedAt < max;
         }
+
+        private TimeSpan? MaxAge(string sourceId) => _sources.TryGetValue(sourceId, out SourceDescriptor? d) ? d.Cache.MaxAge : _unknownMaxAge;
 
         private string Name(string sourceId) => _sources.TryGetValue(sourceId, out SourceDescriptor? d) ? d.DisplayName : sourceId;
 

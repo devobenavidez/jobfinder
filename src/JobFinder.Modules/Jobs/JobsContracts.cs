@@ -35,18 +35,24 @@ public sealed record RunSummary(
 
 /// <summary>Una oferta de una fuente dentro de un grupo, con su propio enlace y sus datos tal como llegaron (JOB-008).</summary>
 /// <remarks>
+/// <c>ContentExpires</c>: la fuente fija una antigüedad máxima (JOB-011); al marcarla como postulada,
+/// el usuario confirma título y empresa, que pasan a ser su dato (APP-007, ADR-010).
+/// 
 /// <c>Seniority</c> va como texto (el nombre del enum): un <c>Seniority?</c> volvería nulable el enum
 /// compartido en el OpenAPI y, con él, las seniorities del perfil en el cliente generado.
 /// </remarks>
 public sealed record PostingLink(
     string SourceId, string SourceName, string ExternalId, string Title, string Company, Uri ApplyUrl, Uri? DetailUrl,
     WorkMode Mode, IReadOnlyList<string> Countries, IReadOnlyList<string> Regions, SalaryRange? Salary,
-    string? Seniority, DateTimeOffset? PublishedAt);
+    string? Seniority, DateTimeOffset? PublishedAt, bool ContentExpires = false);
+
+/// <summary>Postulación de un grupo, para la insignia "Postulada (Estado)" (APP-008).</summary>
+public sealed record RunApplication(Guid Id, JobFinder.Persistence.Applications.ApplicationStatus Status);
 
 /// <summary>Una oferta (grupo) del resultado: la primera de <see cref="Postings"/> es la de mejor puntaje.</summary>
 public sealed record RunResultItem(
     Guid GroupId, int Score, IReadOnlyList<ScoreFactor> Factors, bool EligibilityConfirmed, bool IsNew,
-    DateTimeOffset FirstSeenAt, IReadOnlyList<PostingLink> Postings);
+    DateTimeOffset FirstSeenAt, IReadOnlyList<PostingLink> Postings, RunApplication? Application = null);
 
 /// <summary>Ejecución con sus resultados, ordenados por puntaje.</summary>
 public sealed record RunDetail(RunSummary Run, IReadOnlyList<RunResultItem> Results);

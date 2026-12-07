@@ -1,3 +1,4 @@
+using JobFinder.Persistence.Applications;
 using JobFinder.Persistence.Jobs;
 using JobFinder.Persistence.Profiles;
 using JobFinder.Persistence.Sources;
@@ -28,6 +29,10 @@ public sealed class JobFinderDbContext(DbContextOptions<JobFinderDbContext> opti
     public DbSet<SearchRunResult> SearchRunResults => Set<SearchRunResult>();
 
     public DbSet<ProfileSeenGroup> ProfileSeenGroups => Set<ProfileSeenGroup>();
+
+    public DbSet<Application> Applications => Set<Application>();
+
+    public DbSet<ApplicationEvent> ApplicationEvents => Set<ApplicationEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

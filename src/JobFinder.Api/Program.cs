@@ -1,3 +1,4 @@
+using JobFinder.Modules.Applications;
 using JobFinder.Modules.Health;
 using JobFinder.Modules.Jobs;
 using JobFinder.Modules.Profiles;
@@ -36,6 +37,7 @@ if (app.Environment.IsDevelopment())
 app.MapHealthEndpoint();
 app.MapProfilesEndpoints();
 app.MapJobsEndpoints();
+app.MapApplicationsEndpoints();
 
 await app.RunAsync();
 

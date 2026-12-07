@@ -31,5 +31,23 @@ export const routes: Routes = [
     loadComponent: () => import('./searches/run-results.page').then((m) => m.RunResultsPage),
     title: 'Resultados · Selrole',
   },
+  {
+    path: 'applications',
+    loadComponent: () =>
+      import('./applications/application-list.page').then((m) => m.ApplicationListPage),
+    title: 'Postulaciones · Selrole',
+  },
+  {
+    path: 'applications/new',
+    loadComponent: () =>
+      import('./applications/application-form.page').then((m) => m.ApplicationFormPage),
+    title: 'Nueva postulación · Selrole',
+  },
+  {
+    path: 'applications/:id',
+    loadComponent: () =>
+      import('./applications/application-detail.page').then((m) => m.ApplicationDetailPage),
+    title: 'Postulación · Selrole',
+  },
   { path: '**', redirectTo: '' },
 ];

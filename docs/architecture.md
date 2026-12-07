@@ -232,7 +232,10 @@ Modules/Applications/
   Historial en `__ef_migrations_history`. Las migraciones son código generado (`.editorconfig`).
 - EF Core code-first con migraciones en `JobFinder.Persistence/Migrations`.
 - `jsonb` para settings por perfil/fuente y para `Extra`; `tsvector` generado sobre título + descripción.
-- Las postulaciones guardan **snapshot** de la oferta (título, empresa, descripción, URLs) al aplicar.
+- Las postulaciones guardan **snapshot** de la oferta al aplicar, según el `CachePolicy` de la fuente
+  (ADR-010): completo si la fuente no fija `MaxAge`; si lo fija, solo título y empresa confirmados
+  por el usuario, enlace y fecha, y el resto se lee vivo mientras la oferta esté vigente. Apuntan al
+  grupo (`group_id`), sin FK a `job_postings`; el retiro de JF-005 nunca las toca.
 - **Perfiles versionados (ADR-008):** cada versión es un snapshot inmutable de la definición
   completa en `jsonb` (`search_profile_versions`, con `schema_version`); nunca se actualiza. Búsquedas
   y postulaciones apuntan a `(perfil, versión)`.

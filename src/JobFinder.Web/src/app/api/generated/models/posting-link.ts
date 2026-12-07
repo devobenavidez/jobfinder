@@ -10,6 +10,7 @@ import { WorkMode } from '../models/work-mode';
 export interface PostingLink {
   applyUrl: string;
   company: string;
+  contentExpires?: boolean;
   countries: Array<string>;
   detailUrl: (string | null);
   externalId: string;

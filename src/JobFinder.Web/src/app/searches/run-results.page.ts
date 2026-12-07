@@ -14,12 +14,23 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { RouterLink } from '@angular/router';
+import { PostingLink } from '@api/models/posting-link';
 import { RunResultItem } from '@api/models/run-result-item';
 import { SourceRunStatus } from '@api/models/source-run-status';
+import { statusLabel } from '../applications/application-text';
+import { ApplicationsStore } from '../applications/applications.store';
 import { modeLabel, placeLabel, sameOffer, sourceStatusLabel } from './search-text';
 import { SearchRunsStore } from './search-runs.store';
 
 type SortBy = 'score' | 'firstSeen';
+
+/** Enlace que espera que el usuario confirme título y empresa (APP-007). */
+interface Confirming {
+  groupId: string;
+  posting: PostingLink;
+  title: string;
+  company: string;
+}
 
 /**
  * Resultados de una ejecución (JF-005): estado de cada fuente, una tarjeta por oferta con su puntaje
@@ -33,7 +44,7 @@ type SortBy = 'score' | 'firstSeen';
     <section class="flex flex-col gap-4">
       <a mat-button [routerLink]="['/profiles', id()]" class="self-start">← Perfil</a>
 
-      @if (store.error(); as error) {
+      @if (store.error() ?? applications.error(); as error) {
         <p role="alert" class="rounded-md bg-error/10 p-3 text-error-ink">{{ error }}</p>
       }
 
@@ -115,6 +126,14 @@ type SortBy = 'score' | 'firstSeen';
                       </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                      @if (item.application; as applied) {
+                        <a
+                          data-testid="applied-badge"
+                          class="rounded-full bg-success/15 px-2 text-sm text-success-ink hover:underline"
+                          [routerLink]="['/applications', applied.id]"
+                          >Postulada ({{ status(applied.status) }})</a
+                        >
+                      }
                       @if (item.isNew) {
                         <span class="rounded-full bg-accent-soft px-2 text-sm text-accent-ink"
                           >Nueva</span
@@ -168,6 +187,17 @@ type SortBy = 'score' | 'firstSeen';
                         >
                           Aplicar en {{ posting.sourceName }} ↗
                         </a>
+                        @if (!item.application) {
+                          <button
+                            mat-button
+                            type="button"
+                            data-testid="mark-applied"
+                            [disabled]="applications.saving()"
+                            (click)="mark(item, posting)"
+                          >
+                            Marcar como postulada
+                          </button>
+                        }
                         @if (!same(posting, main)) {
                           <span class="text-sm text-fg-secondary"
                             >{{ posting.title }} · {{ posting.company }}</span
@@ -176,6 +206,63 @@ type SortBy = 'score' | 'firstSeen';
                       </li>
                     }
                   </ul>
+
+                  @if (confirming(); as c) {
+                    @if (c.groupId === item.groupId) {
+                      <form
+                        data-testid="confirm-applied"
+                        class="flex flex-col gap-2 rounded-md border border-border p-3"
+                        (submit)="$event.preventDefault(); confirm()"
+                      >
+                        <p class="text-sm text-fg-secondary">
+                          {{ c.posting.sourceName }} no permite guardar sus ofertas más de 24 h:
+                          confirma o corrige el título y la empresa, que quedan como dato tuyo.
+                        </p>
+                        <label class="flex flex-col text-sm text-fg-secondary"
+                          >Título
+                          <input
+                            data-testid="confirm-title"
+                            class="rounded-md border border-border bg-surface p-1 text-fg"
+                            [value]="c.title"
+                            (input)="edit({ title: $any($event.target).value })"
+                          />
+                        </label>
+                        <label class="flex flex-col text-sm text-fg-secondary"
+                          >Empresa
+                          <input
+                            data-testid="confirm-company"
+                            class="rounded-md border border-border bg-surface p-1 text-fg"
+                            [value]="c.company"
+                            (input)="edit({ company: $any($event.target).value })"
+                          />
+                        </label>
+                        @for (message of confirmErrors(); track message) {
+                          <p
+                            data-testid="confirm-error"
+                            role="alert"
+                            class="text-sm text-error-ink"
+                          >
+                            {{ message }}
+                          </p>
+                        }
+                        <div class="flex gap-2">
+                          <button
+                            mat-flat-button
+                            type="submit"
+                            data-testid="confirm-applied-save"
+                            [disabled]="
+                              !c.title.trim() || !c.company.trim() || applications.saving()
+                            "
+                          >
+                            Confirmar postulación
+                          </button>
+                          <button mat-button type="button" (click)="confirming.set(null)">
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    }
+                  }
                 </mat-card-content>
               </mat-card>
             </li>
@@ -211,6 +298,14 @@ export class RunResultsPage {
   readonly runId = input.required<string>();
 
   protected readonly store = inject(SearchRunsStore);
+  protected readonly applications = inject(ApplicationsStore);
+  protected readonly confirming = signal<Confirming | null>(null);
+  protected readonly status = statusLabel;
+
+  /** Errores de validación de la API al confirmar título y empresa (APP-007). */
+  protected readonly confirmErrors = computed(() =>
+    Object.values(this.applications.fieldErrors() ?? {}).flat(),
+  );
   private readonly locale = inject(LOCALE_ID);
   protected readonly sortBy = signal<SortBy>('score');
   protected readonly onlyNew = signal(false);
@@ -235,6 +330,56 @@ export class RunResultsPage {
       const runId = this.runId();
       untracked(() => void this.store.loadRun(runId));
     });
+  }
+
+  /**
+   * "Marcar como postulada" (APP-001). De una fuente con antigüedad máxima primero se confirman título
+   * y empresa (APP-007); de las demás se guarda la oferta tal cual.
+   */
+  protected mark(item: RunResultItem, posting: PostingLink): void {
+    this.applications.clearErrors();
+    if (posting.contentExpires) {
+      this.confirming.set({
+        groupId: item.groupId,
+        posting,
+        title: posting.title,
+        company: posting.company,
+      });
+      return;
+    }
+    void this.save(item.groupId, posting, null, null);
+  }
+
+  protected edit(change: Partial<Pick<Confirming, 'title' | 'company'>>): void {
+    const current = this.confirming();
+    if (current) this.confirming.set({ ...current, ...change });
+  }
+
+  protected async confirm(): Promise<void> {
+    const c = this.confirming();
+    if (!c) return;
+    if (await this.save(c.groupId, c.posting, c.title.trim(), c.company.trim())) {
+      this.confirming.set(null);
+    }
+  }
+
+  private async save(
+    groupId: string,
+    posting: PostingLink,
+    title: string | null,
+    company: string | null,
+  ): Promise<boolean> {
+    const created = await this.applications.markApplied({
+      runId: this.runId(),
+      groupId,
+      sourceId: posting.sourceId,
+      externalId: posting.externalId,
+      title,
+      company,
+    });
+    if (!created) return false;
+    this.store.setApplication(groupId, { id: created.summary.id, status: created.summary.status });
+    return true;
   }
 
   protected statusLabel(status: SourceRunStatus, startedAt: string): string {

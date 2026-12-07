@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { RunApplication } from '@api/models/run-application';
 import { RunDetail } from '@api/models/run-detail';
 import { RunSummary } from '@api/models/run-summary';
 import { SearchesService } from '@api/services/searches.service';
@@ -47,6 +48,17 @@ export const SearchRunsStore = signalStore(
       } catch (error) {
         patchState(store, { error: problemMessage(error) });
       }
+    },
+    /** La tarjeta del grupo queda "Postulada" sin recargar la ejecución (APP-008). */
+    setApplication(groupId: string, application: RunApplication): void {
+      const current = store.current();
+      if (!current) return;
+      patchState(store, {
+        current: {
+          ...current,
+          results: current.results.map((r) => (r.groupId === groupId ? { ...r, application } : r)),
+        },
+      });
     },
     async loadRun(runId: string): Promise<void> {
       if (store.current()?.run.id === runId) return;

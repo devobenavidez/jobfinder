@@ -1,7 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ApplicationDetail } from '@api/models/application-detail';
+import { MarkAppliedRequest } from '@api/models/mark-applied-request';
+import { ApplicationsService } from '@api/services/applications.service';
 import { SearchesService } from '@api/services/searches.service';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
+import { application } from '../applications/application-test-data';
 import { RunResultsPage } from './run-results.page';
 import { RunDetail } from '@api/models/run-detail';
 import { detail, result, summary } from './search-test-data';
@@ -13,11 +18,17 @@ const previousRuns = [
 
 async function render(run: RunDetail = detail(), runs = previousRuns) {
   const getSearchRun = vi.fn(() => of(run));
+  const markApplied = vi.fn(({ body }: { body: MarkAppliedRequest }) =>
+    of<ApplicationDetail>(
+      application({ id: 'a-new', title: body.title ?? 'Senior .NET Developer' }),
+    ),
+  );
   TestBed.configureTestingModule({
     imports: [RunResultsPage],
     providers: [
       provideRouter([]),
       { provide: SearchesService, useValue: { getSearchRun, listSearchRuns: () => of(runs) } },
+      { provide: ApplicationsService, useValue: { markApplied } },
     ],
   });
   const fixture = TestBed.createComponent(RunResultsPage);
@@ -26,7 +37,7 @@ async function render(run: RunDetail = detail(), runs = previousRuns) {
   await fixture.whenStable();
   await fixture.whenStable();
   fixture.detectChanges();
-  return { fixture, element: fixture.nativeElement as HTMLElement, getSearchRun };
+  return { fixture, element: fixture.nativeElement as HTMLElement, getSearchRun, markApplied };
 }
 
 const cards = (element: HTMLElement) => [
@@ -134,6 +145,108 @@ describe('RunResultsPage', () => {
     await fixture.whenStable();
 
     expect(cards(element)[0].textContent).toContain('Senior .NET Developer');
+  });
+
+  it('APP_001_mark_applied_button_creates_application', async () => {
+    const { fixture, element, markApplied } = await render();
+    const first = () => cards(element)[0];
+    expect(first().querySelector('[data-testid="applied-badge"]')).toBeNull();
+
+    first().querySelector<HTMLButtonElement>('[data-testid="mark-applied"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(markApplied).toHaveBeenCalledWith({
+      body: {
+        runId: 'r2',
+        groupId: 'g1',
+        sourceId: 'himalayas',
+        externalId: 'h1',
+        title: null,
+        company: null,
+      },
+    });
+    const badge = first().querySelector<HTMLAnchorElement>('[data-testid="applied-badge"]');
+    expect(badge?.textContent?.trim()).toBe('Postulada (Postulada)');
+    expect(badge?.getAttribute('href')).toBe('/applications/a-new');
+    expect(first().querySelector('[data-testid="mark-applied"]')).toBeNull();
+  });
+
+  it('APP_007_expiring_source_asks_to_confirm_title_and_company', async () => {
+    const run = detail();
+    run.results[1].postings[0] = { ...run.results[1].postings[0], contentExpires: true };
+    const { fixture, element, markApplied } = await render(run);
+    const card = () => cards(element)[1];
+
+    card().querySelectorAll<HTMLButtonElement>('[data-testid="mark-applied"]')[0].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(markApplied).not.toHaveBeenCalled();
+    const title = card().querySelector<HTMLInputElement>('[data-testid="confirm-title"]')!;
+    expect(title.value).toBe('Arquitecto .NET');
+    expect(card().querySelector<HTMLInputElement>('[data-testid="confirm-company"]')!.value).toBe(
+      'Globex',
+    );
+    title.value = 'Arquitecto .NET (remoto)';
+    title.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    card().querySelector<HTMLButtonElement>('[data-testid="confirm-applied-save"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(markApplied).toHaveBeenCalledWith({
+      body: {
+        runId: 'r2',
+        groupId: 'g2',
+        sourceId: 'getonbrd',
+        externalId: 'g-1',
+        title: 'Arquitecto .NET (remoto)',
+        company: 'Globex',
+      },
+    });
+    expect(card().querySelector('[data-testid="confirm-applied"]')).toBeNull();
+    expect(card().querySelector('[data-testid="applied-badge"]')).not.toBeNull();
+  });
+
+  it('APP_007_confirmation_shows_api_validation_errors', async () => {
+    const run = detail();
+    run.results[1].postings[0] = { ...run.results[1].postings[0], contentExpires: true };
+    const { fixture, element, markApplied } = await render(run);
+    markApplied.mockImplementation(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { errors: { title: ['El título admite hasta 300 caracteres.'] } },
+          }),
+      ),
+    );
+    const card = () => cards(element)[1];
+
+    card().querySelectorAll<HTMLButtonElement>('[data-testid="mark-applied"]')[0].click();
+    fixture.detectChanges();
+    card().querySelector<HTMLButtonElement>('[data-testid="confirm-applied-save"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(card().querySelector('[data-testid="confirm-applied"]')).not.toBeNull();
+    expect(card().querySelector('[data-testid="confirm-error"]')?.textContent?.trim()).toBe(
+      'El título admite hasta 300 caracteres.',
+    );
+  });
+
+  it('APP_008_card_shows_applied_badge', async () => {
+    const { element } = await render(
+      detail({ results: [result({ application: { id: 'a1', status: 'InProcess' } })] }),
+    );
+
+    const badge = cards(element)[0].querySelector<HTMLAnchorElement>(
+      '[data-testid="applied-badge"]',
+    );
+    expect(badge?.textContent?.trim()).toBe('Postulada (En proceso)');
+    expect(badge?.getAttribute('href')).toBe('/applications/a1');
+    expect(cards(element)[0].querySelector('[data-testid="mark-applied"]')).toBeNull();
   });
 
   it('JOB_001_lists_previous_runs_and_opens_one', async () => {
