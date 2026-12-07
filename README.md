@@ -12,7 +12,19 @@ Backlog: [`docs/backlog.md`](docs/backlog.md).
 
 - .NET SDK 10.0.301+ · Node 24.23 (`.nvmrc`) · Docker Desktop · PowerShell 7
 
-## Arranque
+## Uso diario
+
+```powershell
+pwsh scripts/start.ps1      # Postgres + migraciones + API + web, y abre http://localhost:4200
+pwsh scripts/backup.ps1     # respaldo en Documentos\Selrole\respaldos (conserva los últimos 30)
+pwsh scripts/restore.ps1    # lista los respaldos; con -File <ruta> restaura (respalda antes lo actual)
+```
+
+`start.ps1` abre la API y la web en dos ventanas ("Selrole API" y "Selrole web"): para detener
+Selrole, ciérralas. Si hay migraciones pendientes, respalda la base antes de aplicarlas. Los
+respaldos quedan fuera del repo porque contienen tus postulaciones.
+
+## Arranque manual (desarrollo)
 
 ```powershell
 docker compose up -d                                   # Postgres en 127.0.0.1:5434
