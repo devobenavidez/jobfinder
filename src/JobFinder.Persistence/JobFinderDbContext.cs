@@ -1,3 +1,4 @@
+using JobFinder.Persistence.Profiles;
 using Microsoft.EntityFrameworkCore;
 
 namespace JobFinder.Persistence;
@@ -8,6 +9,10 @@ namespace JobFinder.Persistence;
 /// </summary>
 public sealed class JobFinderDbContext(DbContextOptions<JobFinderDbContext> options) : DbContext(options)
 {
+    public DbSet<SearchProfile> SearchProfiles => Set<SearchProfile>();
+
+    public DbSet<SearchProfileVersion> SearchProfileVersions => Set<SearchProfileVersion>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

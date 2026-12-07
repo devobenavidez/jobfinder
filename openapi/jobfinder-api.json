@@ -35,6 +35,284 @@
           }
         }
       }
+    },
+    "/api/sources": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "Fuentes de empleo disponibles",
+        "operationId": "ListSources",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourceInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profiles": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Perfiles activos (o todos con includeArchived)",
+        "operationId": "ListProfiles",
+        "parameters": [
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Crea un perfil en versión 1",
+        "operationId": "CreateProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileDefinition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profiles/{id}": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Perfil con su definición vigente",
+        "operationId": "GetProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Edita; crea versión solo si cambió",
+        "operationId": "UpdateProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileDefinition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profiles/{id}/versions": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Versiones con fecha y campos cambiados",
+        "operationId": "ListProfileVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileVersionItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profiles/{id}/archive": {
+      "post": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Archiva el perfil",
+        "operationId": "ArchiveProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profiles/{id}/unarchive": {
+      "post": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Desarchiva el perfil",
+        "operationId": "UnarchiveProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileSummary"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -63,12 +341,385 @@
           "Degraded",
           "Unhealthy"
         ]
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "MinSalary": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Monto mínimo, mayor que cero.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Moneda ISO 4217 en mayúsculas. Ej.: \"USD\"."
+          },
+          "period": {
+            "description": "Periodo del monto.",
+            "$ref": "#/components/schemas/SalaryPeriod"
+          }
+        },
+        "description": "Salario mínimo aceptado, tal como lo expresa el usuario; sin conversión de moneda."
+      },
+      "ProfileDefinition": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "description": "Versión del esquema de esta definición. Siempre 1 en esta versión.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "Nombre del perfil, único entre los perfiles activos. Ej.: \".NET backend remoto\"."
+          },
+          "cvLabel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Etiqueta del CV que se usa con este perfil (solo texto; no es el archivo). Ej.: \"CV-2026-dotnet-v3\"."
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Palabras clave de búsqueda. Hace falta al menos una palabra clave o un término de título."
+          },
+          "titleTerms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Términos que deben aparecer en el título de la oferta. Ej.: \"Senior\", \"Architect\"."
+          },
+          "excludedTerms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Palabras que descartan una oferta si aparecen."
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Idiomas aceptados de la oferta, ISO 639-1 en minúsculas. Vacío = cualquiera."
+          },
+          "publishedWithinDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Solo ofertas publicadas en los últimos N días. null = sin límite.",
+            "format": "int32"
+          },
+          "residenceCountry": {
+            "type": "string",
+            "description": "País de residencia, ISO 3166-1 alfa-2 en mayúsculas. Ej.: \"CO\"."
+          },
+          "acceptedRegions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Regiones desde las que se acepta postular. Vacío = no filtra."
+          },
+          "workModes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkMode"
+            },
+            "description": "Modalidades aceptadas. Vacío = cualquiera."
+          },
+          "seniorities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Seniority"
+            },
+            "description": "Seniorities aceptadas. Vacío = cualquiera."
+          },
+          "minSalary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Salario mínimo aceptado. null = no filtra. Nunca se infiere de un CV.",
+                "$ref": "#/components/schemas/MinSalary"
+              }
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids de las fuentes a consultar (ver la lista de fuentes disponibles). Vacío = todas."
+          },
+          "staleAfterDays": {
+            "type": "integer",
+            "description": "Días sin cambios para marcar una postulación \"sin respuesta\".",
+            "format": "int32"
+          }
+        },
+        "description": "Definición de un perfil de búsqueda (ADR-008): fuente de verdad del JSON Schema\r\n`agent/schemas/profile.v1.schema.json`. Cada versión del perfil guarda una entera.\r\nLo opcional que se deja vacío no filtra."
+      },
+      "ProfileDetail": {
+        "required": [
+          "id",
+          "currentVersion",
+          "createdAt",
+          "updatedAt",
+          "archivedAt",
+          "definition"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "currentVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "archivedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/ProfileDefinition"
+          }
+        },
+        "description": "Perfil con la definición de su versión vigente."
+      },
+      "ProfileSummary": {
+        "required": [
+          "id",
+          "name",
+          "currentVersion",
+          "archived",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currentVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "Perfil en una lista."
+      },
+      "ProfileVersionItem": {
+        "required": [
+          "number",
+          "schemaVersion",
+          "createdAt",
+          "changedFields",
+          "definition"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "definition": {
+            "$ref": "#/components/schemas/ProfileDefinition"
+          }
+        },
+        "description": "Una versión del perfil, con los campos que cambiaron respecto de la anterior (PRF-007)."
+      },
+      "SalaryPeriod": {
+        "enum": [
+          "Unknown",
+          "Hour",
+          "Month",
+          "Year"
+        ],
+        "description": "Periodo al que corresponde un salario."
+      },
+      "Seniority": {
+        "enum": [
+          "Intern",
+          "Junior",
+          "Mid",
+          "Senior",
+          "Lead"
+        ],
+        "description": "Nivel de experiencia."
+      },
+      "SourceInfo": {
+        "required": [
+          "id",
+          "displayName",
+          "capabilities",
+          "attributionText",
+          "attributionUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id estable (`docs/sources.md`)."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Nombre para mostrar."
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Filtros que la fuente aplica del lado del servidor (Keyword, LocationFilter…)."
+          },
+          "attributionText": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Atribución que exigen sus términos, si la hay."
+          },
+          "attributionUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Enlace de la atribución.",
+            "format": "uri"
+          }
+        },
+        "description": "Fuente disponible, para elegir en el wizard (JF-004)."
+      },
+      "UpdateProfileResponse": {
+        "required": [
+          "profile",
+          "versionCreated"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileDetail"
+          },
+          "versionCreated": {
+            "type": "boolean"
+          }
+        },
+        "description": "Resultado de editar: VersionCreated es falso si no hubo cambios (PRF-003)."
+      },
+      "WorkMode": {
+        "enum": [
+          "Unknown",
+          "Remote",
+          "Hybrid",
+          "Onsite"
+        ],
+        "description": "Modalidad de trabajo."
       }
     }
   },
   "tags": [
     {
       "name": "Health"
+    },
+    {
+      "name": "Sources"
+    },
+    {
+      "name": "Profiles"
     }
   ]
 }

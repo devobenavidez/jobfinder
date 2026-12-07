@@ -3,7 +3,7 @@
 - **Nivel:** Feature — hay decisiones por tomar (contenido del perfil, versionado, esquema), riesgo
   medio sin disparadores de Contrato (aún no hay consumidores del esquema ni datos que migrar) y
   son varias sesiones en backend y frontend. Requiere ADR por el esquema y el versionado.
-- **Estado:** Listo
+- **Estado:** En construcción
 - **Fecha:** 2026-12-06
 - **Módulos:** Profiles | Web
 - **ADRs:** ADR-008 (esquema generado desde el código, `schemaVersion` y versiones como snapshots)
@@ -157,6 +157,53 @@ cálculo de cambios; Vitest para store y wizard.
 ---
 
 ## 3. Bitácora de construcción
+
+### 2026-12-06 — Sesión 1: backend
+- Hecho:
+  - `Modules/Profiles/Definition/`: `ProfileDefinition` (record, fuente de verdad), normalización y
+    diferencias (`ProfileDefinitions`), `ProfileSchema` (JSON Schema generado con `JsonSchemaExporter`:
+    obligatorios, listas cerradas de `CountryCodes`/`Regions`/enums sin `Unknown`, patrones,
+    `additionalProperties: false`, descripciones), `ProfileDefinitionValidator` (PRF-001, PRF-002) y
+    límites compartidos (`ProfileLimits`).
+  - `agent/schemas/profile.v1.schema.json` generado; se regenera con `SELROLE_UPDATE_SCHEMAS=1` al
+    correr los tests.
+  - `Persistence/Profiles/`: `SearchProfile` y `SearchProfileVersion` (snapshot `jsonb`); migración
+    `AddSearchProfiles` (no destructiva) con índice único parcial `ux_search_profiles_active_name`.
+    Aplicada a la base local el 2026-12-06 con confirmación del usuario
+    (`dotnet ef database update --project src/JobFinder.Persistence`); los tests la aplican en
+    Testcontainers.
+  - Endpoints (`ProfileEndpoints`, `ProfilesModule`): listar, crear, ver, editar, versiones,
+    archivar, desarchivar, `GET /api/profiles/schema` (fuera del OpenAPI: es un documento JSON
+    Schema) y `GET /api/sources`. Errores `urn:selrole:problem:profile-invalid|profile-not-found|profile-name-taken`.
+  - Host: `ProfileJson.Configure` en las opciones JSON (enums como texto sin números, números
+    estrictos); `/health` sin cambios (sus tests siguen verdes).
+  - Cliente Angular regenerado (`ProfilesService`, `SourcesService`, modelos).
+  - Paquete solo de tests: `JsonSchema.Net` 9.7.0 (MIT) para comprobar que lo aceptado valida contra
+    el esquema.
+- Decisiones de implementación (dentro del diseño): las palabras clave conservan mayúsculas (`C#` ≠
+  `c#` es un cambio); las listas de valores cerrados se ordenan al normalizar (reordenarlas no crea
+  versión); editar un perfil archivado está permitido y la unicidad del nombre solo se exige si está
+  activo; archivar es idempotente.
+- Tests (RED visto antes de implementar en ambos bloques):
+  - unit `ProfileDefinitionTests` (9) — pasan: `PRF_001_profile_requires_name_keyword_or_title_term_and_residence_country`,
+    `PRF_002_closed_values_are_validated`, `PRF_002_min_salary_requires_positive_amount_and_currency`,
+    `PRF_002_stale_after_days_defaults_to_21`, `PRF_008_committed_schema_matches_definition`,
+    `PRF_008_accepted_definitions_validate_against_the_schema`, `PRF_008_schema_closes_the_vocabularies_from_code`,
+    `PRF_008_invalid_definition_is_rejected_with_field_and_reason`, `PRF_003_normalization_makes_equivalent_definitions_equal`.
+  - integración `ProfilesEndpointsTests` (12) — pasan: `PRF_003_update_with_changes_creates_new_version`,
+    `PRF_003_update_without_changes_keeps_version`, `PRF_003_previous_versions_are_unchanged`,
+    `PRF_004_active_profile_names_are_unique_ignoring_case_and_spaces`, `PRF_004_archived_profile_may_share_name`,
+    `PRF_005_archive_keeps_versions_and_hides_from_active`, `PRF_005_unarchive_fails_when_name_taken`,
+    `PRF_007_versions_list_dates_and_changed_fields`, `PRF_008_api_rejects_invalid_definition_with_problem_details`,
+    `PRF_008_schema_endpoint_serves_current_schema`, `Profile_not_found_is_problem_details`,
+    `Sources_endpoint_lists_registered_descriptors`.
+  - Existentes de salud (3) — pasan.
+- verify: `pwsh scripts/verify.ps1` → exit 0
+- Falta / retomar en: **sesión 2, frontend** — `ProfilesStore`; rutas lista / detalle con versiones
+  / nuevo / editar / duplicar (`?from=<id>`); wizard de 6 pasos con estado inicial y paso inicial;
+  la tarjeta de salud pasa a una página de inicio y el encabezado suma navegación; tests Vitest
+  `PRF_006_duplicate_prefills_current_version_and_creates_version_1`,
+  `PRF_008_wizard_opens_prefilled_on_summary`, `PRF_001_wizard_shows_missing_required_fields`.
 
 ---
 

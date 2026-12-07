@@ -1,4 +1,6 @@
 using JobFinder.Modules.Health;
+using JobFinder.Modules.Profiles;
+using JobFinder.Modules.Profiles.Definition;
 using JobFinder.Persistence;
 using JobFinder.Sources;
 using Scalar.AspNetCore;
@@ -11,6 +13,9 @@ string connectionString = builder.Configuration.GetConnectionString("JobFinder")
 builder.Services.AddJobFinderPersistence(connectionString);
 builder.Services.AddJobSources(builder.Configuration);
 builder.Services.AddProblemDetails();
+// Enums como texto y números estrictos: lo que exigen las definiciones de perfil (ADR-008).
+builder.Services.ConfigureHttpJsonOptions(options => ProfileJson.Configure(options.SerializerOptions));
+builder.Services.AddProfilesModule();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<JobFinderDbContext>(HealthEndpoint.DatabaseCheck);
@@ -27,6 +32,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapHealthEndpoint();
+app.MapProfilesEndpoints();
 
 await app.RunAsync();
 
