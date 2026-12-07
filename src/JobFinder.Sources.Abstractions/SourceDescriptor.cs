@@ -7,13 +7,15 @@ namespace JobFinder.Sources.Abstractions;
 /// <param name="RateLimit">Límite de llamadas declarado por los términos de la fuente.</param>
 /// <param name="Attribution">Atribución exigida por los términos, o <c>null</c> si no la exigen.</param>
 /// <param name="SettingsType">Tipo de la configuración por perfil, o <c>null</c> si no tiene.</param>
+/// <param name="Cache">Cuánto se reusa una respuesta y su antigüedad máxima según los términos (ADR-009, SRC-014).</param>
 public sealed record SourceDescriptor(
     string Id,
     string DisplayName,
     SourceCapabilities Capabilities,
     RateLimitPolicy RateLimit,
     Attribution? Attribution,
-    Type? SettingsType);
+    Type? SettingsType,
+    CachePolicy Cache);
 
 /// <summary>Filtros que la API de la fuente sabe aplicar del lado del servidor.</summary>
 [Flags]
@@ -37,6 +39,14 @@ public enum SourceCapabilities
 /// <param name="Permits">Llamadas permitidas por ventana (mayor que cero).</param>
 /// <param name="Window">Duración de la ventana (mayor que cero).</param>
 public sealed record RateLimitPolicy(int Permits, TimeSpan Window);
+
+/// <summary>Reuso de respuestas de una fuente (ADR-009, SRC-014).</summary>
+/// <param name="FreshFor">Antigüedad hasta la que se reusa la última respuesta sin volver a llamar (mayor que cero).</param>
+/// <param name="MaxAge">
+/// Antigüedad máxima que permiten los términos: una respuesta más vieja no se usa ni de respaldo, y las
+/// ofertas guardadas sin confirmar en ese plazo se retiran. <c>null</c> si los términos no fijan límite.
+/// </param>
+public sealed record CachePolicy(TimeSpan FreshFor, TimeSpan? MaxAge);
 
 /// <summary>Atribución que exigen los términos de una fuente.</summary>
 /// <param name="Text">Texto a mostrar, por ejemplo "Ofertas de Remote OK".</param>

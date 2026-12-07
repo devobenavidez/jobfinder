@@ -1,4 +1,6 @@
+using JobFinder.Persistence.Jobs;
 using JobFinder.Persistence.Profiles;
+using JobFinder.Persistence.Sources;
 using Microsoft.EntityFrameworkCore;
 
 namespace JobFinder.Persistence;
@@ -12,6 +14,18 @@ public sealed class JobFinderDbContext(DbContextOptions<JobFinderDbContext> opti
     public DbSet<SearchProfile> SearchProfiles => Set<SearchProfile>();
 
     public DbSet<SearchProfileVersion> SearchProfileVersions => Set<SearchProfileVersion>();
+
+    public DbSet<SourceRateLimit> SourceRateLimits => Set<SourceRateLimit>();
+
+    public DbSet<StoredPosting> JobPostings => Set<StoredPosting>();
+
+    public DbSet<SourceResponse> SourceResponses => Set<SourceResponse>();
+
+    public DbSet<SearchRun> SearchRuns => Set<SearchRun>();
+
+    public DbSet<SearchRunResult> SearchRunResults => Set<SearchRunResult>();
+
+    public DbSet<ProfileSeenGroup> ProfileSeenGroups => Set<ProfileSeenGroup>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

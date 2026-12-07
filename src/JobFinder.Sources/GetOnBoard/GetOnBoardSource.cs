@@ -26,7 +26,9 @@ public sealed partial class GetOnBoardSource(SourceDependencies dependencies) : 
         // Get on Board no publica cifra (T&C §7.1 g: "respetar los límites"). 30/hora es conservador.
         new RateLimitPolicy(30, TimeSpan.FromHours(1)),
         new Attribution("Ofertas de Get on Board", new Uri("https://www.getonbrd.com")),
-        null);
+        null,
+        // T&C §7.1: refrescar cada 24 h y quitar en 24 h lo que la API ya no devuelve.
+        new CachePolicy(TimeSpan.FromHours(1), TimeSpan.FromHours(24)));
 
     /// <inheritdoc />
     protected override HttpRequestMessage BuildRequest(SourceQuery query)

@@ -13,7 +13,8 @@ public sealed class FakeAtsSource(SourceDependencies dependencies) : AtsSource<F
         SourceCapabilities.CompanyList,
         new RateLimitPolicy(60, TimeSpan.FromMinutes(1)),
         null,
-        typeof(FakeAtsSettings));
+        typeof(FakeAtsSettings),
+        new CachePolicy(TimeSpan.FromMinutes(30), null));
 
     protected override HttpRequestMessage BuildRequest(string board, SourceQuery query) =>
         new(HttpMethod.Get, new Uri($"https://fake-ats.test/boards/{Uri.EscapeDataString(board)}/jobs?content=true"));

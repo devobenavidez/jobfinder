@@ -26,7 +26,9 @@ public sealed partial class RemotiveSource(SourceDependencies dependencies) : Js
         // "we advise max. 4 times a day"; más de 2 por minuto se bloquea.
         new RateLimitPolicy(4, TimeSpan.FromDays(1)),
         new Attribution("Ofertas de Remotive", new Uri("https://remotive.com")),
-        null);
+        null,
+        // 4 llamadas al día: una cada 6 h.
+        new CachePolicy(TimeSpan.FromHours(6), null));
 
     /// <inheritdoc />
     protected override HttpRequestMessage BuildRequest(SourceQuery query) =>

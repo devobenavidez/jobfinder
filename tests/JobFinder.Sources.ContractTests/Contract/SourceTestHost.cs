@@ -21,12 +21,29 @@ public sealed class SourceTestHost : IDisposable
     public SourceTestHost(FixtureHandler handler, IDictionary<string, string?>? settings = null,
         Action<HttpStandardResilienceOptions>? resilience = null,
         params Assembly[] assemblies)
+        : this(handler, store: null, settings, resilience, assemblies)
+    {
+    }
+
+    /// <summary>Host con un almacén del limitador propio: otro host con el mismo almacén es un "reinicio" (SRC-013).</summary>
+    public SourceTestHost(FixtureHandler handler, ISourceRateLimitStore store)
+        : this(handler, store, settings: null, resilience: null, [])
+    {
+    }
+
+    private SourceTestHost(FixtureHandler handler, ISourceRateLimitStore? store, IDictionary<string, string?>? settings,
+        Action<HttpStandardResilienceOptions>? resilience, Assembly[] assemblies)
     {
         Handler = handler;
         IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? new Dictionary<string, string?>()).Build();
         var services = new ServiceCollection();
         services.AddLogging(b => b.AddFakeLogging().SetMinimumLevel(LogLevel.Debug));
         services.AddSingleton<TimeProvider>(Clock);
+        if (store is not null)
+        {
+            services.AddSingleton(store);
+        }
+
         services.AddJobSources(configuration, assemblies.Length > 0 ? assemblies : [typeof(SourceTestHost).Assembly]);
         services.AddHttpClient(SourceRequest.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => handler);
         services.PostConfigure<HttpStandardResilienceOptions>($"{SourceRequest.HttpClientName}-standard", o =>

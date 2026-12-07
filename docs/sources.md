@@ -26,6 +26,20 @@ las indicadas). Las integradas llevan su propia fecha.
 | `themuse` | `https://www.themuse.com/api/public/jobs` | — | — | — | Respondió 404 el 2026-12-05 | descartada |
 | `linkedin` / `indeed` (scraping, ej. python-jobspy) | — | — | — | — | Contra sus términos de uso; bloquean IP | descartada |
 
+## Caché (ADR-009)
+
+Lo declara la `CachePolicy` de cada `SourceDescriptor` y un test exige que coincida
+(`SRC_014_cache_policy_matches_catalog`). *Fresca*: se reusa la última respuesta sin llamar.
+*Máxima*: antigüedad que permiten los términos; más vieja no se usa ni de respaldo, y lo guardado sin
+confirmar en ese plazo se retira (— = los términos no fijan límite).
+
+| Id | Fresca | Máxima | Motivo |
+|---|---|---|---|
+| `himalayas` | 1 h | — | Límite estimado 30/hora (TD-007) |
+| `getonbrd` | 1 h | 24 h | T&C §7.1: refrescar cada 24 h y quitar en 24 h lo que la API ya no devuelve |
+| `jobicy` | 1 h | — | Una pasada automatizada por hora como máximo |
+| `remotive` | 6 h | — | Máx. 4 llamadas al día |
+
 ## ATS por empresa (todas las ofertas de una empresa)
 
 | Id | Endpoint | Key | Campo de apply | Notas | Estado |

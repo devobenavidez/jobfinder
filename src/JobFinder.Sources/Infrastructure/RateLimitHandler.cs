@@ -9,7 +9,8 @@ namespace JobFinder.Sources.Infrastructure;
 /// <item>impone el <c>User-Agent</c> configurado, pise lo que pise el adaptador (SRC-011);</item>
 /// <item>rechaza la petición que no viene de una fuente, porque no tendría límite (SRC-010);</item>
 /// <item>consume cupo y, sin cupo, corta con <see cref="SourceRateLimitedException"/>, que no es
-/// transitoria y no se reintenta (SRC-010);</item>
+/// transitoria y no se reintenta (SRC-010); si el consumo no se puede guardar, la llamada no sale
+/// (SRC-013);</item>
 /// <item>si la fuente responde <c>429</c>, bloquea la fuente hasta que pase su <c>Retry-After</c>,
 /// así la búsqueda siguiente no la vuelve a llamar antes (SRC-010).</item>
 /// </list>
@@ -28,7 +29,8 @@ internal sealed class RateLimitHandler(SourceRateLimiter limiter, IOptions<Sourc
         request.Headers.Remove("User-Agent");
         request.Headers.TryAddWithoutValidation("User-Agent", options.Value.UserAgent);
 
-        if (!limiter.TryAcquire(sourceId, policy, out TimeSpan retryAfter))
+        (bool acquired, TimeSpan retryAfter) = await limiter.TryAcquireAsync(sourceId, policy, cancellationToken).ConfigureAwait(false);
+        if (!acquired)
         {
             throw new SourceRateLimitedException(sourceId, retryAfter);
         }
@@ -37,7 +39,7 @@ internal sealed class RateLimitHandler(SourceRateLimiter limiter, IOptions<Sourc
         if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
         {
             DateTimeOffset now = timeProvider.GetUtcNow();
-            limiter.BlockUntil(sourceId, now + SourceRequest.RetryAfter(response, now, policy.Window));
+            await limiter.BlockUntilAsync(sourceId, now + SourceRequest.RetryAfter(response, now, policy.Window), cancellationToken).ConfigureAwait(false);
         }
 
         return response;

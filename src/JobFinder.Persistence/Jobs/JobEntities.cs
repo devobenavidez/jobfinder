@@ -1,0 +1,96 @@
+namespace JobFinder.Persistence.Jobs;
+
+/// <summary>
+/// Oferta de una fuente, guardada por <c>(fuente, id externo)</c> (JF-005). <see cref="Data"/> es la
+/// oferta tal como la entregó la fuente (JOB-008: cada fuente conserva sus datos), en <c>jsonb</c>.
+/// </summary>
+public sealed class StoredPosting
+{
+    public Guid Id { get; set; }
+
+    public string SourceId { get; set; } = string.Empty;
+
+    public string ExternalId { get; set; } = string.Empty;
+
+    /// <summary>Grupo de la misma oferta en varias fuentes (JOB-007).</summary>
+    public Guid GroupId { get; set; }
+
+    /// <summary>URL para aplicar normalizada (JOB-007).</summary>
+    public string NormalizedApplyUrl { get; set; } = string.Empty;
+
+    /// <summary>Empresa + título normalizados (JOB-007).</summary>
+    public string CompanyTitleKey { get; set; } = string.Empty;
+
+    public DateTimeOffset? PublishedAt { get; set; }
+
+    /// <summary>La oferta (<c>JobPosting</c>) en JSON.</summary>
+    public string Data { get; set; } = string.Empty;
+
+    public DateTimeOffset FirstSeenAt { get; set; }
+
+    /// <summary>Última vez que la fuente la devolvió (JOB-011: retiro por <c>MaxAge</c>).</summary>
+    public DateTimeOffset LastConfirmedAt { get; set; }
+}
+
+/// <summary>Última respuesta buena de una fuente para una consulta (JOB-010).</summary>
+public sealed class SourceResponse
+{
+    public string SourceId { get; set; } = string.Empty;
+
+    /// <summary>sha256 del <c>SourceQuery</c> en forma canónica.</summary>
+    public string QueryHash { get; set; } = string.Empty;
+
+    public DateTimeOffset FetchedAt { get; set; }
+
+    /// <summary>Ofertas ya validadas por la clase base, en JSON.</summary>
+    public string Postings { get; set; } = string.Empty;
+}
+
+/// <summary>Una ejecución de búsqueda de un perfil (JOB-001).</summary>
+public sealed class SearchRun
+{
+    public Guid Id { get; set; }
+
+    public Guid ProfileId { get; set; }
+
+    public int ProfileVersion { get; set; }
+
+    public DateTimeOffset StartedAt { get; set; }
+
+    public DateTimeOffset FinishedAt { get; set; }
+
+    /// <summary>Estado de cada fuente consultada, en JSON.</summary>
+    public string Sources { get; set; } = string.Empty;
+
+    public List<SearchRunResult> Results { get; } = [];
+}
+
+/// <summary>Una oferta (grupo) en el resultado de una ejecución, con el puntaje que se calculó entonces.</summary>
+public sealed class SearchRunResult
+{
+    public Guid RunId { get; set; }
+
+    public Guid GroupId { get; set; }
+
+    /// <summary>Ofertas del grupo que entraron en esta ejecución.</summary>
+    public List<Guid> PostingIds { get; set; } = [];
+
+    public int Score { get; set; }
+
+    /// <summary>Factores del puntaje (JOB-006), en JSON.</summary>
+    public string Factors { get; set; } = string.Empty;
+
+    public bool EligibilityConfirmed { get; set; }
+
+    public bool IsNew { get; set; }
+}
+
+/// <summary>Primera vez que un perfil vio un grupo (JOB-009).</summary>
+public sealed class ProfileSeenGroup
+{
+    public Guid ProfileId { get; set; }
+
+    public Guid GroupId { get; set; }
+
+    public DateTimeOffset FirstSeenAt { get; set; }
+}

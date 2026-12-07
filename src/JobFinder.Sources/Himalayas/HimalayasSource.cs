@@ -22,7 +22,8 @@ public sealed partial class HimalayasSource(SourceDependencies dependencies) : J
         // Sin key, Himalayas no publica cifra (con key: 60/min, 10.000/día). 30/hora es conservador.
         new RateLimitPolicy(30, TimeSpan.FromHours(1)),
         new Attribution("Ofertas de Himalayas", new Uri("https://himalayas.app")),
-        null);
+        null,
+        new CachePolicy(TimeSpan.FromHours(1), null));
 
     /// <inheritdoc />
     protected override HttpRequestMessage BuildRequest(SourceQuery query)

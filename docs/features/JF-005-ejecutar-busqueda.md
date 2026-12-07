@@ -1,0 +1,330 @@
+# JF-005 — Ejecutar búsqueda
+
+- **Nivel:** Contrato — no se describe sin decidir (elegibilidad, puntaje, duplicados, "nuevas",
+  caché), toca los términos de una fuente (Get on Board: caché < 24 h y retiro en 24 h, T&C §7.1)
+  y cambia el contrato de fuentes (ADR-007: persistir el limitador, política de caché en el
+  descriptor); varias sesiones en backend, persistencia y frontend.
+- **Estado:** En construcción
+- **Fecha:** 2026-12-07
+- **Módulos:** Jobs | Sources | Profiles | Web
+- **ADRs:** ADR-007 (contrato de fuentes) · ADR-009 (política de caché en el descriptor y limitador persistente)
+
+---
+
+## 1. Qué se pidió
+
+### Problema
+Hay perfiles y fuentes, pero no se puede ver qué ofertas sirven: hay que consultar las fuentes con
+un perfil y quedarse con las ofertas a las que se puede aplicar, ordenadas por qué tan bien encajan.
+
+### Comportamiento esperado
+- Desde un perfil activo, el usuario pulsa **"Buscar"**: corre con la **versión vigente** del perfil
+  contra las fuentes del perfil (todas si no eligió ninguna). Mientras corre se muestra el progreso;
+  al terminar se ven los resultados.
+- Cada ejecución queda guardada con perfil, versión, fecha y estado de cada fuente.
+- El resultado es la lista de ofertas **elegibles**, ordenada por puntaje, con la explicación del
+  puntaje, la marca **"Nueva"** y, si aplica, **"Elegibilidad sin confirmar"**.
+- **Cada oferta muestra todas las fuentes donde apareció, cada una con su nombre y su propio enlace**,
+  y el usuario elige desde cuál aplicar ("así cumplimos con las políticas de ellos"). Si la misma
+  oferta está en varias fuentes, salen los enlaces de cada una.
+- Pantalla de resultados del perfil:
+  1. Estado de cada fuente consultada: "consultada, N ofertas", "datos de hace X (limitada hasta
+     Y)", "falló".
+  2. Una tarjeta por oferta: título, empresa, modalidad, ubicación, puntaje con explicación
+     desplegable, insignias, y un enlace por fuente ("Aplicar en Himalayas ↗").
+  3. Orden por puntaje o por "primera vez vista"; filtro "solo nuevas".
+  4. Ejecuciones anteriores: fecha, versión del perfil, total y nuevas; se puede abrir cualquiera y
+     ver sus resultados como quedaron (salvo lo retirado de Get on Board).
+- Si una fuente está limitada o caída, la búsqueda sigue con las demás y usa la última respuesta
+  guardada de esa fuente, marcada con su antigüedad (acordado al cerrar JF-003).
+
+### Reglas
+
+- **JOB-001** — "Buscar" corre la versión vigente de un perfil activo contra las fuentes del perfil
+  (todas si no eligió ninguna) y guarda la ejecución con perfil, versión, fecha y el estado de cada
+  fuente: consultada, datos guardados de hace X (limitada hasta Y o falló) o falló sin datos.
+- **JOB-002** — Una oferta es elegible si nombra el país de residencia, si incluye una región que
+  contiene ese país (`CO` está en `LATAM` y en `AMERICAS`) o si es `WORLDWIDE`. Si nombra países o
+  regiones y ninguno incluye al usuario, no es elegible y no se muestra.
+- **JOB-003** — Las regiones aceptadas del perfil restringen: si hay alguna, la oferta es elegible
+  solo si nombra el país de residencia, o incluye una región aceptada que contiene ese país, o es
+  `WORLDWIDE` y `WORLDWIDE` está entre las aceptadas. Sin regiones aceptadas vale JOB-002.
+- **JOB-004** — Una oferta que no dice países ni regiones se muestra marcada "Elegibilidad sin
+  confirmar"; no se descarta.
+- **JOB-005** — Si la oferta dice algo que choca con el perfil, se descarta; si no lo dice, se
+  queda:
+  - debe contener al menos una palabra clave o término de título (título o descripción); el filtro
+    es local para todas las fuentes;
+  - se descarta si contiene una palabra excluida (título o descripción);
+  - se descarta si es más vieja que la ventana de publicación;
+  - se descarta si su modalidad o su seniority no están entre las aceptadas;
+  - se descarta por salario solo si su máximo es menor que el mínimo del perfil **en la misma
+    moneda** (periodos convertidos a año: mes ×12, hora ×2080); en otra moneda no se compara.
+  El idioma del perfil no filtra (la oferta no lo trae).
+- **JOB-006** — Cada oferta tiene un puntaje de 0 a 100 que se explica factor por factor y es
+  determinista (misma oferta, mismo perfil, mismo día → mismo puntaje):
+  - términos de título en el título: hasta 30 (proporción);
+  - palabras clave en el título: hasta 20; en la descripción: hasta 20 (proporción);
+  - elegibilidad confirmada: 10; modalidad confirmada: 5; seniority confirmada: 5; salario en la
+    moneda del perfil que llega al mínimo: 5;
+  - recencia: 5 si es de hoy, bajando a 0 a los 14 días.
+  Sin términos de título, sus 30 puntos se reparten en las palabras clave, y al revés. Las palabras
+  se buscan como palabra completa, sin mayúsculas ni tildes (".NET" no coincide con "internet",
+  "Java" no con "JavaScript"). Cada ejecución guarda el puntaje que calculó; no se recalcula hacia
+  atrás.
+- **JOB-007** — La misma oferta en varias fuentes se **agrupa, no se fusiona**: son la misma si
+  tienen la misma URL para aplicar (sin parámetros de tracking, sin barra final, dominio sin
+  mayúsculas) o la misma empresa y el mismo título normalizados (sin mayúsculas, tildes, puntuación
+  ni sufijos como "Inc", "LLC", "S.A.S.", "Ltd") con fechas de publicación a no más de 14 días si
+  ambas la dicen. No se comparan descripciones. Dentro de una fuente manda el `ExternalId` (SRC-008).
+- **JOB-008** — Cada oferta muestra todas las fuentes donde apareció, cada una con su nombre y su
+  propio enlace sin cambios (el que entrega el adaptador), y el usuario elige desde cuál aplicar.
+  Cada fuente conserva sus datos (título, empresa, salario, ubicación) tal como los dio.
+- **JOB-009** — Una oferta es "Nueva" si su grupo no apareció en ninguna ejecución anterior del
+  mismo perfil (cualquier versión). Se guarda la fecha de primera vez vista por perfil. En la
+  primera ejecución todo es nuevo; lo que desaparece y vuelve no es nuevo; lo que entra por un
+  cambio del perfil sí.
+- **JOB-010** — La última respuesta buena de cada fuente se guarda por consulta. Si tiene menos de
+  la antigüedad que declara la fuente (Remotive 6 h; Jobicy, Himalayas y Get on Board 1 h) se usa
+  sin llamar. Si la fuente está limitada o falla, se usa la última guardada, sin importar su
+  antigüedad, marcada como "datos de hace X"; si no hay, la fuente queda sin datos y la búsqueda
+  sigue con las demás.
+- **JOB-011** — Get on Board: nunca se usa una respuesta suya de 24 h o más, y sus ofertas guardadas
+  que no se confirmaron en las últimas 24 h se quitan de los resultados guardados (su enlace sale
+  del grupo; si era la única fuente, sale la oferta). Las postulaciones las decide JF-006.
+- **SRC-013** — El contador de límite y el bloqueo por `429` de cada fuente persisten: sobreviven a
+  un reinicio de la API.
+- **SRC-014** — Cada fuente declara en su descriptor cuánto tiempo se reusa una respuesta sin
+  llamar y, si sus términos lo fijan, la antigüedad máxima con la que se puede usar o guardar
+  (Get on Board: 24 h); coincide con `docs/sources.md`.
+
+### Criterios de aceptación
+- [ ] "Buscar" en un perfil activo guarda una ejecución con su versión y el estado de cada fuente;
+      un perfil archivado no se puede buscar.
+- [ ] Con la residencia `CO`: una oferta "solo US" no aparece, una `LATAM` sí, una sin ubicación
+      aparece marcada "Elegibilidad sin confirmar".
+- [ ] Con regiones aceptadas `LATAM`: una `WORLDWIDE` y una solo `AMERICAS` no aparecen; con
+      `LATAM` y `WORLDWIDE`, la `WORLDWIDE` sí.
+- [ ] Una oferta con palabra excluida, modalidad o seniority no aceptadas, o salario menor en la
+      misma moneda no aparece; una que no dice esos datos sí.
+- [ ] Cada oferta muestra su puntaje y su explicación, que suma el puntaje.
+- [ ] La misma oferta en dos fuentes sale una vez con dos enlaces, cada uno con el nombre de su
+      fuente.
+- [ ] En la segunda ejecución solo lo no visto antes lleva "Nueva".
+- [ ] Con una fuente limitada o caída, la búsqueda termina con las demás y usa la respuesta
+      guardada con su antigüedad; Get on Board nunca con 24 h o más.
+- [ ] Tras reiniciar la API, el límite de cada fuente sigue contado.
+- [ ] Se ven las ejecuciones anteriores y se abre cualquiera.
+
+### Fuera de alcance
+- Filtrar o puntuar por idioma: `JobPosting` no trae el idioma y no se supone; el usuario lo ve en
+  la oferta.
+- Marcar ofertas cerradas de Jobicy (`/api/jobs/status`) y verificar si la URL sigue viva: JF-010.
+- Ocultar ofertas y lista negra: JF-010. Marcar como postulada: JF-006. Análisis del agente: JF-007.
+- Búsqueda programada y buscar con todos los perfiles a la vez: JF-009.
+- Ver las ofertas descartadas con su motivo.
+- Paginar las fuentes (TD-006), límites estimados (TD-007), clientes HTTP por fuente (TD-005).
+- Comparar descripciones para detectar duplicados; convertir monedas.
+
+### Dudas abiertas
+<!-- Vacío. -->
+
+---
+
+## 2. Diseño
+
+### Enfoque
+Módulo nuevo `Modules/Jobs` en vertical slices (`RunSearch`, `ListRuns`, `GetRun`). `RunSearch`
+toma la versión vigente del perfil, arma un `SourceQuery` por fuente y, por fuente, decide caché
+fresco / llamada / caché de respaldo (JOB-010, JOB-011) usando solo `IJobSource` y su descriptor
+(ADR-002: nada de fuentes concretas). Las fuentes se consultan en paralelo; una falla o límite de una
+no corta a las demás. Las ofertas recibidas se guardan por `(source_id, external_id)` con la fecha de
+última confirmación, se asignan a un grupo (JOB-007), pasan por elegibilidad (JOB-002…004), filtros
+(JOB-005) y puntaje (JOB-006) — tres funciones puras sin base ni reloj propio, con tabla
+país → regiones en `Jobs`. La ejecución guarda sus resultados (grupo, puntaje, explicación, marcas)
+y la primera vez vista por perfil (JOB-009). El limitador (`SourceRateLimiter`) pasa a guardar su
+estado por un puerto de almacenamiento que implementa `Persistence` (SRC-013). Un servicio en segundo
+plano retira cada hora lo de Get on Board sin confirmar en 24 h (JOB-011), además de hacerlo al
+inicio de cada ejecución. La ejecución es síncrona dentro del `POST` (4 fuentes con sus timeouts).
+Frontend: botón "Buscar" en el detalle del perfil, página de resultados con `SearchRunsStore`.
+
+### Superficie
+| Método | Ruta | Propósito |
+|---|---|---|
+| POST | `/api/profiles/{id}/runs` | Ejecuta la búsqueda (JOB-001); 409 si el perfil está archivado |
+| GET | `/api/profiles/{id}/runs` | Ejecuciones del perfil: fecha, versión, total, nuevas, estado de fuentes |
+| GET | `/api/runs/{runId}` | Resultados de una ejecución: grupos con enlaces por fuente, puntaje y explicación, marcas |
+
+Contrato de fuentes (ADR requerido):
+- `SourceDescriptor` gana `CachePolicy Cache` con `FreshFor` (reuso sin llamar) y `MaxAge?` (límite
+  de los términos, Get on Board 24 h). Toca los 4 adaptadores y la suite de contrato (SRC-014).
+- Puerto `ISourceRateLimitStore` (cargar/guardar ventana y bloqueo por fuente), con implementación en
+  memoria para los tests de fuentes y en Postgres en la API (SRC-013). Dónde vive el puerto
+  (`Sources.Abstractions` o `Sources`) lo decide el ADR.
+
+### Datos
+Migración **no destructiva**, solo tablas nuevas:
+- `source_rate_limits` (source_id PK, window_start, used, blocked_until).
+- `source_responses` (source_id, query_hash, fetched_at, postings `jsonb`); se conserva la última
+  buena por consulta.
+- `job_postings` (id, source_id, external_id, único por fuente; datos de la oferta como llegaron;
+  `jsonb` para `Extra`; first_seen_at, last_confirmed_at; group_id).
+- `job_groups` (id, URL normalizada, clave empresa + título normalizados).
+- `search_runs` (id, profile_id, profile_version, started_at, finished_at, estado de fuentes `jsonb`).
+- `search_run_results` (run_id, group_id, score, explicación `jsonb`, eligibility_confirmed, is_new).
+- `profile_seen_groups` (profile_id, group_id, first_seen_at).
+El retiro de Get on Board borra filas de `job_postings` de esa fuente (datos de la fuente, no del
+usuario); los resultados de ejecuciones anteriores pierden ese enlace.
+
+### Plan de tests
+| Regla / criterio | Test |
+|---|---|
+| JOB-001 | `JOB_001_run_uses_current_version_and_records_source_status` · `JOB_001_archived_profile_cannot_run` · `JOB_001_runs_only_profile_sources_or_all` · `JOB_001_search_button_runs_and_opens_results` (Web) |
+| JOB-002 | `JOB_002_eligible_by_country_region_or_worldwide` · `JOB_002_named_places_without_user_are_not_eligible` |
+| JOB-003 | `JOB_003_accepted_regions_restrict` · `JOB_003_worldwide_only_when_accepted` |
+| JOB-004 | `JOB_004_unknown_location_is_kept_unconfirmed` · `JOB_004_shows_unconfirmed_badge` (Web) |
+| JOB-005 | `JOB_005_requires_a_keyword_or_title_term` · `JOB_005_excluded_terms_discard` · `JOB_005_stated_mismatch_discards_unknown_keeps` · `JOB_005_salary_compares_same_currency_by_year` · `JOB_005_language_does_not_filter` |
+| JOB-006 | `JOB_006_score_explains_every_point` · `JOB_006_whole_word_accent_insensitive_match` · `JOB_006_missing_title_terms_moves_weight_to_keywords` · `JOB_006_score_is_deterministic` · `JOB_006_shows_score_breakdown` (Web) |
+| JOB-007 | `JOB_007_groups_by_normalized_apply_url` · `JOB_007_groups_by_company_and_title_within_14_days` · `JOB_007_different_titles_stay_separate` |
+| JOB-008 | `JOB_008_group_keeps_each_source_posting_and_link` · `JOB_008_card_links_each_source_by_name` (Web) |
+| JOB-009 | `JOB_009_new_only_when_group_unseen_for_profile` · `JOB_009_reappearing_posting_is_not_new` · `JOB_009_filters_only_new` (Web) |
+| JOB-010 | `JOB_010_fresh_cache_skips_the_call` · `JOB_010_limited_or_failed_source_uses_saved_response_with_age` · `JOB_010_without_saved_response_source_has_no_data` · `JOB_010_shows_source_status` (Web) |
+| JOB-011 | `JOB_011_getonbrd_response_older_than_24h_is_not_used` · `JOB_011_unconfirmed_getonbrd_postings_are_removed_after_24h` |
+| SRC-013 | `SRC_013_rate_limit_survives_restart` · `SRC_013_block_from_429_survives_restart` |
+| SRC-014 | `SRC_014_every_source_declares_cache_policy` (suite de contrato) · `SRC_014_cache_policy_matches_catalog` |
+| Criterio: ejecuciones anteriores | `JOB_001_lists_previous_runs_and_opens_one` (API + Web) |
+
+### Riesgos
+- **ADR requerido → ADR-009** (escrito 2026-12-07): ampliar `SourceDescriptor` con la política de
+  caché (contrato, toca los 4 adaptadores) y el puerto para persistir el limitador; cumplimiento de
+  Get on Board (24 h). Revisión independiente en `/odd-verify`.
+- Una ejecución síncrona puede tardar (timeouts de 4 fuentes en paralelo); si molesta, pasar a
+  ejecución en segundo plano con estado (nueva decisión).
+- El agrupamiento por empresa + título deja separadas variantes de título: error aceptado (mejor dos
+  tarjetas que perder una).
+- Remotive a 4/día: los tests de la ejecución usan fuentes falsas, nunca la red.
+- Si el retiro de Get on Board falla en silencio se incumplen sus términos: test con reloj falso y
+  log cuando no corre.
+
+---
+
+## 3. Bitácora de construcción
+
+### 2026-12-07
+- Hecho:
+  - Contrato (ADR-009): `CachePolicy` obligatorio en `SourceDescriptor` y en los 4 adaptadores (Remotive
+    6 h; Himalayas, Jobicy y Get on Board 1 h; Get on Board con `MaxAge` 24 h); tabla *Caché* en
+    `docs/sources.md`.
+  - Limitador persistente: `ISourceRateLimitStore` en `Sources.Abstractions`;
+    `InMemorySourceRateLimitStore` por defecto; `DatabaseSourceRateLimitStore` en `Persistence`
+    (`source_rate_limits`). `SourceRateLimiter` pasa a async: carga antes de la primera llamada y
+    guarda cada cambio; si no puede, `SourceResponseException` y la llamada no sale.
+  - Módulo `Jobs`:
+    - `Matching/` con funciones puras: `Eligibility`, `RegionMembership`, `PostingFilter`, `Scoring`,
+      `TextMatch` y `JobGrouping`;
+    - `SearchRunner`: caché fresco / llamada / respaldo, upsert y agrupamiento, evaluación y nuevas;
+    - `PostingRetirement` y `PostingRetirementService`, que retira al arrancar y cada hora;
+    - `RunReads`, y los endpoints `POST/GET /api/profiles/{id}/runs` y `GET /api/runs/{runId}`.
+  - Migraciones no destructivas: `AddSourceRateLimits` y `AddSearchRuns`, que solo crean tablas e
+    índices. **No aplicadas a la base local**: esperan el visto bueno del usuario.
+  - Web: `SearchRunsStore`, página `profiles/:id/runs/:runId` (estado por fuente, tarjetas con puntaje
+    explicado, insignias, un enlace por fuente, orden, "solo nuevas", ejecuciones anteriores), botón
+    "Buscar" y "Últimos resultados" en el detalle del perfil. Cliente regenerado.
+- Tests:
+  - SRC-014: `SRC_014_every_source_declares_cache_policy` (suite) y
+    `SRC_014_cache_policy_matches_catalog` — pass.
+  - SRC-013: `SRC_013_rate_limit_survives_restart`, `SRC_013_block_from_429_survives_restart`,
+    `SRC_013_call_does_not_go_out_when_state_cannot_be_saved`,
+    `SRC_013_sources_are_not_called_until_state_loads` y
+    `SRC_013_api_keeps_rate_limit_state_in_the_database` (Postgres) — pass. Los SRC-010 existentes
+    siguen en verde.
+  - JOB-002…JOB-007 (unitarios): 41 tests en `tests/JobFinder.Modules.Tests/Jobs/{Eligibility,Filter,Scoring,Grouping}Tests.cs`
+    — pass.
+  - JOB-001 y JOB-008…JOB-011 (API con Postgres y fuentes falsas): 13 tests en
+    `SearchRunsEndpointsTests.cs` — pass.
+  - Web: `JOB_010_shows_source_status`, `JOB_008_card_links_each_source_by_name`,
+    `JOB_006_shows_score_breakdown`, `JOB_004_shows_unconfirmed_badge`, `JOB_009_filters_only_new`,
+    `JOB_009_sorts_by_first_seen`, `JOB_001_lists_previous_runs_and_opens_one`,
+    `JOB_001_search_button_runs_and_opens_results` y
+    `JOB_001_archived_profile_has_no_search_button` — pass.
+  - RED visto en todos los tramos (compilación o aserción). Los de `SearchRunner`, que pasaron al
+    primer intento tras el RED de compilación, se verificaron por mutación, y cada una rompió al
+    menos un test:
+    - sin caché fresco;
+    - sin respaldo;
+    - "nuevas" siempre;
+    - sin agrupar;
+    - todas las fuentes;
+    - sin retiro al buscar;
+    - sin retiro al arrancar.
+- verify: `pwsh scripts/verify.ps1` → exit 0.
+- Falta / retomar en:
+  - aplicar las dos migraciones a la base local (con el visto bueno del usuario);
+  - revisión visual de la página de resultados en el navegador (TD-009 sigue abierta);
+  - luego `/odd-verify JF-005`, con la revisión independiente por ser Contrato.
+
+### 2026-12-07 (revisión visual)
+- Hecho:
+  - migraciones `AddSourceRateLimits` y `AddSearchRuns` aplicadas a la base local, con el visto bueno
+    del usuario;
+  - perfil de prueba “.NET backend remoto” y una búsqueda real: 4 fuentes consultadas, una llamada
+    a cada una, 79 ofertas, 26 resultados y una oferta agrupada de Himalayas y Remotive;
+  - segunda búsqueda: las 4 fuentes “sin llamar” (caché fresca) y 0 nuevas.
+- Hallazgos visuales, pendientes de decidir:
+  - listas de países largas (Himalayas expande LATAM) que empujan las insignias;
+  - códigos de región en inglés en la línea de lugar;
+  - “Modalidad confirmada: Remote” en inglés;
+  - el subtítulo del enlace secundario aparece por diferencias de mayúsculas;
+  - JOB-005 deja pasar títulos genéricos (“developer”) sin .NET ni C#.
+- Falta / retomar en: decidir los ajustes; luego `/odd-verify JF-005`.
+
+---
+
+## 4. Enmiendas
+
+### 2026-12-07 — ADR-009 fija lo que el diseño dejaba abierto (sección 2)
+- `ISourceRateLimitStore` vive en `Sources.Abstractions` y lo implementa `Persistence` (que pasa a
+  referenciar `Sources.Abstractions`); el limitador escribe cada cambio antes de dejar salir la
+  llamada.
+- **Si no se puede guardar el estado del limitador, la llamada no sale** y la fuente cuenta como
+  fallida; si no se pudo cargar al arrancar, no se llama a ninguna fuente hasta cargarlo. Test:
+  `SRC_013_call_does_not_go_out_when_state_cannot_be_saved`.
+- `CachePolicy(FreshFor, MaxAge)` es obligatorio en `SourceDescriptor`; la suite exige
+  `FreshFor > 0` y `FreshFor ≤ MaxAge`.
+- El retiro es genérico para toda fuente con `MaxAge` (JOB-011 se aplica a Get on Board por su
+  descriptor, no por código propio) y corre también **al arrancar**, además de cada hora y al inicio
+  de cada búsqueda. Test: `JOB_011_removal_runs_at_startup`.
+- El caché guarda ofertas ya validadas, con clave id de fuente + hash del `SourceQuery` canónico.
+
+### 2026-12-07 — Detalles de construcción que el diseño no fijaba (sección 2)
+- **Sin tabla `job_groups`:** el grupo es el `group_id` de cada fila de `job_postings`; las claves
+  de JOB-007 (URL normalizada, empresa + título) son columnas indexadas. Una oferta solo se agrupa
+  con ofertas **de otras fuentes**, porque dentro de una fuente manda el `ExternalId`. Una oferta ya
+  agrupada no cambia de grupo.
+- **Estado por fuente:** `Queried` (consultada), `Cached` (no se llamó: respuesta reciente),
+  `Limited` y `Failed`; las dos últimas llevan `DataFetchedAt` si se usó lo guardado. La pantalla
+  muestra la antigüedad de esos datos respecto del inicio de la ejecución.
+- **Grupo en el resultado:** puntaje = el de su mejor oferta; elegibilidad confirmada si alguna lo
+  está; las ofertas del grupo van ordenadas por puntaje, y la primera encabeza la tarjeta.
+- **Ventana de publicación en la consulta:** se lleva al inicio del día (UTC), para que el hash de
+  la consulta, y con él el caché, no cambie entre búsquedas del mismo día.
+- **`PostingLink.Seniority` va como texto:** un `Seniority?` volvía nulable el enum compartido en
+  el OpenAPI, y con él las seniorities del perfil en el cliente generado.
+- **Puntaje sin salario mínimo en el perfil:** el factor de salario vale 0 (la regla lo pide en la
+  moneda del perfil).
+- **Tests adicionales:**
+  - `JOB_002_region_membership_uses_known_country_codes`;
+  - `JOB_006_unconfirmed_and_unknown_add_nothing`;
+  - `JOB_009_reappearing_posting_is_not_new`;
+  - `JOB_009_sorts_by_first_seen`;
+  - `JOB_001_archived_profile_has_no_search_button`.
+- **El fixture de la API de búsquedas quita el servicio de retiro de cada hora:** con el reloj falso
+  compartido corría entre tests y ocultaba si el retiro ocurre al buscar.
+  `JOB_011_removal_runs_at_startup` crea su propia instancia.
+
+---
+
+## 5. Cierre
+- **Implementado:**
+- **Verificado:**
+- **Pendiente:**

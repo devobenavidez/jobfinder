@@ -30,6 +30,29 @@ public sealed partial class RegistrationTests
     }
 
     [Fact]
+    public void SRC_014_cache_policy_matches_catalog()
+    {
+        using var host = new SourceTestHost(new FixtureHandler("fake-board", "ok.json"), null, null, typeof(JobSourceBase).Assembly);
+        string catalog = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "sources.md"));
+        int start = catalog.IndexOf("## Caché", StringComparison.Ordinal);
+        start.Should().BeGreaterThanOrEqualTo(0, "docs/sources.md declara el caché de cada fuente (ADR-009)");
+        int end = catalog.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+        string section = end < 0 ? catalog[start..] : catalog[start..end];
+        Dictionary<string, (string FreshFor, string MaxAge)> declared = CacheRow().Matches(section)
+            .ToDictionary(m => m.Groups["id"].Value, m => (m.Groups["fresh"].Value, m.Groups["max"].Value));
+
+        host.Services.GetServices<IJobSource>().Should().AllSatisfy(source =>
+        {
+            SourceDescriptor d = source.Descriptor;
+            declared.Should().ContainKey(d.Id, $"la fuente '{d.Id}' debe declarar su caché en docs/sources.md");
+            declared[d.Id].Should().Be((Hours(d.Cache.FreshFor), d.Cache.MaxAge is { } max ? Hours(max) : "—"),
+                $"el caché de '{d.Id}' en el código y en docs/sources.md deben coincidir");
+        });
+
+        static string Hours(TimeSpan value) => $"{value.TotalHours:0.##} h";
+    }
+
+    [Fact]
     public void SRC_009_source_ids_are_unique()
     {
         using var host = new SourceTestHost(
@@ -67,4 +90,7 @@ public sealed partial class RegistrationTests
 
     [GeneratedRegex(@"^\|\s*`(?<id>[a-z0-9-]+)`\s*\|", RegexOptions.Multiline)]
     private static partial Regex CatalogRow();
+
+    [GeneratedRegex(@"^\|\s*`(?<id>[a-z0-9-]+)`\s*\|\s*(?<fresh>[^|]+?)\s*\|\s*(?<max>[^|]+?)\s*\|", RegexOptions.Multiline)]
+    private static partial Regex CacheRow();
 }

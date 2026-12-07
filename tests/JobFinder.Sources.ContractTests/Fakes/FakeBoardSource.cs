@@ -12,7 +12,8 @@ public sealed class FakeBoardSource(SourceDependencies dependencies) : JsonApiSo
         SourceCapabilities.Keyword | SourceCapabilities.Salary,
         new RateLimitPolicy(4, TimeSpan.FromDays(1)),
         new Attribution("Ofertas de Fake Board", new Uri("https://fake-board.test")),
-        null);
+        null,
+        new CachePolicy(TimeSpan.FromHours(6), TimeSpan.FromHours(24)));
 
     protected override HttpRequestMessage BuildRequest(SourceQuery query) =>
         new(HttpMethod.Get, new Uri($"https://fake-board.test/api/jobs?q={Uri.EscapeDataString(string.Join(' ', query.Keywords))}"));

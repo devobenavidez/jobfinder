@@ -28,7 +28,7 @@ internal static class ProfileTestData
 
     private sealed class FakeSource(string id) : IJobSource
     {
-        public SourceDescriptor Descriptor { get; } = new(id, id, SourceCapabilities.Keyword, new RateLimitPolicy(1, TimeSpan.FromHours(1)), null, null);
+        public SourceDescriptor Descriptor { get; } = new(id, id, SourceCapabilities.Keyword, new RateLimitPolicy(1, TimeSpan.FromHours(1)), null, null, new CachePolicy(TimeSpan.FromHours(1), null));
 
         public IAsyncEnumerable<JobPosting> SearchAsync(SourceQuery query, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

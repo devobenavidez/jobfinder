@@ -1,0 +1,239 @@
+import { DatePipe, formatDate } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  LOCALE_ID,
+  signal,
+  untracked,
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { RouterLink } from '@angular/router';
+import { RunResultItem } from '@api/models/run-result-item';
+import { SourceRunStatus } from '@api/models/source-run-status';
+import { modeLabel, placeLabel, sourceStatusLabel } from './search-text';
+import { SearchRunsStore } from './search-runs.store';
+
+type SortBy = 'score' | 'firstSeen';
+
+/**
+ * Resultados de una ejecución (JF-005): estado de cada fuente, una tarjeta por oferta con su puntaje
+ * explicado y un enlace por fuente (JOB-008), y las ejecuciones anteriores del perfil.
+ */
+@Component({
+  selector: 'app-run-results-page',
+  imports: [RouterLink, DatePipe, MatButtonModule, MatCardModule, MatCheckboxModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="flex flex-col gap-4">
+      <a mat-button [routerLink]="['/profiles', id()]" class="self-start">← Perfil</a>
+
+      @if (store.error(); as error) {
+        <p role="alert" class="rounded-md bg-error/10 p-3 text-error-ink">{{ error }}</p>
+      }
+
+      @if (store.current(); as current) {
+        <div>
+          <h2 class="text-2xl font-semibold text-fg">Resultados</h2>
+          <p class="text-fg-secondary">
+            {{ current.run.startedAt | date: 'medium' }} · versión
+            {{ current.run.profileVersion }} · {{ current.results.length }} ofertas
+          </p>
+        </div>
+
+        <ul
+          class="flex flex-col gap-1 rounded-md border border-border bg-surface p-3"
+          aria-label="Fuentes"
+        >
+          @for (status of current.run.sources; track status.sourceId) {
+            <li data-testid="source-status" class="text-sm">
+              <span class="font-semibold text-fg">{{ status.sourceName }}:</span>
+              <span
+                [class]="
+                  status.state === 'Failed' || status.state === 'Limited'
+                    ? 'text-warning-ink'
+                    : 'text-fg-secondary'
+                "
+              >
+                {{ statusLabel(status, current.run.startedAt) }}
+              </span>
+            </li>
+          }
+        </ul>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-fg-secondary">Ordenar por</span>
+          <button
+            mat-stroked-button
+            type="button"
+            data-testid="sort-score"
+            [attr.aria-pressed]="sortBy() === 'score'"
+            [class.!bg-primary-soft]="sortBy() === 'score'"
+            (click)="sortBy.set('score')"
+          >
+            Puntaje
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            data-testid="sort-first-seen"
+            [attr.aria-pressed]="sortBy() === 'firstSeen'"
+            [class.!bg-primary-soft]="sortBy() === 'firstSeen'"
+            (click)="sortBy.set('firstSeen')"
+          >
+            Primera vez vista
+          </button>
+          <mat-checkbox
+            data-testid="only-new"
+            [checked]="onlyNew()"
+            (change)="onlyNew.set($event.checked)"
+          >
+            Solo nuevas
+          </mat-checkbox>
+        </div>
+
+        @if (visible().length === 0) {
+          <p class="text-fg-secondary">No hay ofertas que mostrar.</p>
+        }
+
+        <ol class="flex flex-col gap-3">
+          @for (item of visible(); track item.groupId) {
+            @let main = item.postings[0];
+            <li>
+              <mat-card appearance="outlined" data-testid="result-card">
+                <mat-card-content class="flex flex-col gap-2 pt-4">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h3 class="text-lg font-semibold text-fg">{{ main.title }}</h3>
+                      <p class="text-fg-secondary">
+                        {{ main.company }} · {{ mode(main.mode) }} · {{ place(main) }}
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      @if (item.isNew) {
+                        <span class="rounded-full bg-accent-soft px-2 text-sm text-accent-ink"
+                          >Nueva</span
+                        >
+                      }
+                      @if (!item.eligibilityConfirmed) {
+                        <span class="rounded-full bg-warning/15 px-2 text-sm text-warning-ink">
+                          Elegibilidad sin confirmar
+                        </span>
+                      }
+                      <span
+                        data-testid="score"
+                        class="rounded-md bg-primary-soft px-2 font-semibold text-fg"
+                      >
+                        {{ item.score }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <details>
+                    <summary class="cursor-pointer text-sm text-fg-secondary">
+                      Por qué este puntaje
+                    </summary>
+                    <ul class="pt-1 text-sm">
+                      @for (factor of item.factors; track factor.key) {
+                        <li
+                          data-testid="score-factor"
+                          [class.text-fg-secondary]="factor.points === 0"
+                        >
+                          +{{ factor.points }} {{ factor.detail }}
+                        </li>
+                      }
+                    </ul>
+                  </details>
+
+                  <ul class="flex flex-col gap-1">
+                    @for (posting of item.postings; track posting.sourceId + posting.externalId) {
+                      <li class="flex flex-wrap items-baseline gap-2">
+                        <a
+                          mat-stroked-button
+                          data-testid="apply-link"
+                          [href]="posting.applyUrl"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Aplicar en {{ posting.sourceName }} ↗
+                        </a>
+                        @if (posting.title !== main.title || posting.company !== main.company) {
+                          <span class="text-sm text-fg-secondary"
+                            >{{ posting.title }} · {{ posting.company }}</span
+                          >
+                        }
+                      </li>
+                    }
+                  </ul>
+                </mat-card-content>
+              </mat-card>
+            </li>
+          }
+        </ol>
+      } @else if (store.loading()) {
+        <p class="text-fg-secondary">Cargando resultados…</p>
+      }
+
+      @if (store.runs().length > 0) {
+        <h3 class="text-xl font-semibold text-fg">Ejecuciones</h3>
+        <ol class="flex flex-col gap-1">
+          @for (run of store.runs(); track run.id) {
+            <li>
+              <a
+                data-testid="run-link"
+                class="text-primary hover:underline"
+                [class.font-semibold]="run.id === runId()"
+                [routerLink]="['/profiles', id(), 'runs', run.id]"
+              >
+                {{ run.startedAt | date: 'medium' }} · versión {{ run.profileVersion }} ·
+                {{ run.total }} ofertas, {{ run.new }} nuevas
+              </a>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  `,
+})
+export class RunResultsPage {
+  readonly id = input.required<string>();
+  readonly runId = input.required<string>();
+
+  protected readonly store = inject(SearchRunsStore);
+  private readonly locale = inject(LOCALE_ID);
+  protected readonly sortBy = signal<SortBy>('score');
+  protected readonly onlyNew = signal(false);
+  protected readonly mode = modeLabel;
+  protected readonly place = placeLabel;
+
+  /** Filtro "solo nuevas" y orden (JOB-009); la API ya las entrega por puntaje. */
+  protected readonly visible = computed<RunResultItem[]>(() => {
+    const results = (this.store.current()?.results ?? []).filter((r) => !this.onlyNew() || r.isNew);
+    return this.sortBy() === 'firstSeen'
+      ? [...results].sort((a, b) => Date.parse(b.firstSeenAt) - Date.parse(a.firstSeenAt))
+      : [...results].sort((a, b) => b.score - a.score);
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => void this.store.loadRuns(id));
+    });
+    effect(() => {
+      const runId = this.runId();
+      untracked(() => void this.store.loadRun(runId));
+    });
+  }
+
+  protected statusLabel(status: SourceRunStatus, startedAt: string): string {
+    const until = status.limitedUntil
+      ? formatDate(status.limitedUntil, 'short', this.locale)
+      : null;
+    return sourceStatusLabel(status, startedAt, until);
+  }
+}

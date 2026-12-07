@@ -26,5 +26,10 @@ export const routes: Routes = [
     loadComponent: () => import('./profiles/profile-editor.page').then((m) => m.ProfileEditorPage),
     title: 'Editar perfil · Selrole',
   },
+  {
+    path: 'profiles/:id/runs/:runId',
+    loadComponent: () => import('./searches/run-results.page').then((m) => m.RunResultsPage),
+    title: 'Resultados · Selrole',
+  },
   { path: '**', redirectTo: '' },
 ];

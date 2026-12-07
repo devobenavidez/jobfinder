@@ -30,6 +30,7 @@ public static class SourcesServiceCollectionExtensions
             .ValidateOnStart();
 
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ISourceRateLimitStore, InMemorySourceRateLimitStore>();
         services.TryAddSingleton<SourceRateLimiter>();
         services.TryAddSingleton<SourceDependencies>();
         services.TryAddTransient<RateLimitHandler>();

@@ -206,7 +206,8 @@ adaptador y su fixture.
 3. **Lo desconocido queda vacío** (SRC-001): el adaptador nunca supone países, regiones, salario,
    seniority ni modalidad.
 4. **Términos de uso en el código de la fuente:**
-   - `SourceDescriptor` declara `RateLimitPolicy(Permits, Window)` y `Attribution`;
+   - `SourceDescriptor` declara `RateLimitPolicy(Permits, Window)` y `Attribution`; *ampliado el
+     2026-12-07 por ADR-009:* también `CachePolicy(FreshFor, MaxAge)`;
    - un test exige que el `Id` de cada fuente real esté en `docs/sources.md`.
 5. **Un cliente HTTP compartido** (`job-sources`):
    - resiliencia estándar (reintentos con `Retry-After`, timeouts), con un circuito por dominio.
@@ -216,7 +217,8 @@ adaptador y su fixture.
    - `RateLimitHandler` **dentro** de la resiliencia, para que cada intento consuma cupo;
    - sin cupo, lanza `SourceRateLimitedException`, que no se reintenta ni espera (SRC-010);
    - el limitador es de ventana fija por fuente, con `TimeProvider` y **en memoria** hasta JF-005,
-     que lo persiste;
+     que lo persiste; *ampliado el 2026-12-07 por ADR-009:* el estado se guarda por el puerto
+     `ISourceRateLimitStore` y, si no se puede guardar, la llamada no sale;
    - `User-Agent` genérico configurado en `SourcesOptions` y validado al arrancar (SRC-011).
      *Ajustado el 2026-12-06 (JF-002, Tercera verificación):* por defecto `JobFinder/0.1`, solo
      tokens `Nombre/versión` (sin correo, URL ni dominio) e impuesto en cada intento.
@@ -314,4 +316,67 @@ versión y cómo se guardan las versiones del perfil.
 - `SettingsType` (ADR-007, TD-004) no se revisa en JF-004, como anticipaba ADR-007: ninguna fuente
   integrada tiene settings, así que pasa a JF-008.
 **Feature:** JF-004
+**Status:** accepted
+
+---
+
+## ADR-009 — [2026-12] Política de caché en el descriptor y limitador persistente
+
+**Contexto:** JF-005 ejecuta búsquedas reales contra las fuentes. ADR-007 dejó el limitador en
+memoria "hasta JF-005, que lo persiste": un reinicio de la API olvida lo consumido y, con Remotive
+(4/día), eso basta para pasarse del límite. Además, JF-005 reusa la última respuesta buena de cada
+fuente (si es reciente, en lugar de llamar; si la fuente está limitada o caída, como respaldo), y
+cuánto puede reusarse depende de cada fuente: de su límite y, en Get on Board, de sus términos
+(T&C §7.1: refrescar cada 24 h y quitar en 24 h lo que la API ya no devuelve). El limitador vive
+dentro de la canalización HTTP de `JobFinder.Sources` y cuenta cada intento, reintentos incluidos,
+así que el módulo `Jobs` no puede llevar la cuenta desde afuera.
+
+**Decisión:**
+1. **Puerto `ISourceRateLimitStore` en `Sources.Abstractions`** (contrato puro, sin paquetes): carga
+   el estado de todas las fuentes y guarda el de una (inicio de ventana, permisos usados, bloqueo por
+   `429`). `Persistence` lo implementa sobre la tabla `source_rate_limits` (y pasa a referenciar
+   `Sources.Abstractions`); las pruebas de fuentes usan una implementación en memoria.
+   - `SourceRateLimiter` sigue siendo la autoridad en memoria (con su `lock`), carga el estado al
+     arrancar y **escribe cada cambio** en el puerto antes de dejar salir la llamada.
+   - **Si no se puede guardar, la llamada no sale** y la fuente cuenta como fallida
+     (`SourceResponseException`); si no se pudo cargar al arrancar, ninguna fuente se llama hasta
+     cargarlo. Una base caída nunca hace superar un límite.
+   - Un solo proceso local: sin bloqueo de filas en Postgres.
+2. **`SourceDescriptor` gana `CachePolicy Cache`, obligatorio:**
+   `CachePolicy(TimeSpan FreshFor, TimeSpan? MaxAge)`.
+   - `FreshFor`: cuánto se reusa una respuesta sin llamar (Remotive 6 h; Jobicy, Himalayas y Get on
+     Board 1 h).
+   - `MaxAge`: el límite que fijan los términos (`null` si no fijan; Get on Board 24 h). Una respuesta
+     guardada más vieja no se usa ni de respaldo, y las ofertas guardadas sin confirmar en ese plazo
+     se retiran.
+   - La suite de contrato exige `FreshFor > 0` y `FreshFor ≤ MaxAge`; `docs/sources.md` declara los
+     valores y un test exige que coincidan (SRC-014).
+3. **El caché de respuestas y el retiro viven en `Jobs`, fuera del contrato.** Se guardan las ofertas
+   ya validadas por la clase base (no el HTTP crudo), con clave id de la fuente + hash del
+   `SourceQuery` serializado en forma canónica. El retiro es genérico para toda fuente con `MaxAge`
+   (sin código especial para Get on Board) y corre al arrancar, cada hora y al inicio de cada
+   búsqueda.
+
+**Alternativas consideradas:**
+- Puerto del almacenamiento en `JobFinder.Sources` e implementación en la API — descartada: pone
+  acceso a datos en el host; EF vive en `Persistence`.
+- Bloquear la fila en Postgres en cada intento (`SELECT … FOR UPDATE`) — descartada: más lento y
+  complejo, solo sirve con varios procesos.
+- Contar las llamadas desde `Jobs` — descartada: no ve los reintentos, que también consumen cupo.
+- `CachePolicy` opcional con valor por defecto — descartada: una fuente nueva heredaría un caché que
+  nadie decidió.
+- Antigüedades en `appsettings` — descartada: los términos quedarían fuera del código de la fuente
+  (ADR-007 punto 4).
+- Cachear la respuesta HTTP en la clase base — descartada: guarda cuerpos crudos y obliga a volver a
+  mapear, y no sabe de ejecuciones ni de respaldo.
+
+**Consecuencias:**
+- Cambia el contrato: los 4 adaptadores, las 2 fuentes de mentira, la suite y `docs/sources.md`
+  (columna de caché). Las ATS de JF-008 nacen declarando su caché.
+- Una escritura en la base por intento de llamada: pocas por búsqueda, aceptable.
+- Con la base caída no se consulta ninguna fuente: se prefiere a arriesgar un límite.
+- El retiro depende de que la API corra; por eso corre también al arrancar y al buscar, y la app nunca
+  usa datos de Get on Board con 24 h o más. Lo guardado solo vive en la máquina del usuario.
+- Se cierra el riesgo aceptado en ADR-007 (limitador que se reinicia con la API). TD-004 sigue igual.
+**Feature:** JF-005
 **Status:** accepted

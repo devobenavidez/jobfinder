@@ -11,9 +11,10 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ProfileDetail } from '@api/models/profile-detail';
 import { ProfileVersionItem } from '@api/models/profile-version-item';
+import { SearchRunsStore } from '../searches/search-runs.store';
 import { FIELD_LABELS } from './profile-catalogs';
 import { ProfileView } from './profile-view';
 import { ProfilesStore } from './profiles.store';
@@ -27,8 +28,22 @@ import { ProfilesStore } from './profiles.store';
     <section class="flex flex-col gap-4">
       <a mat-button routerLink="/profiles" class="self-start">← Perfiles</a>
 
+      @if (searches.error(); as error) {
+        <p
+          data-testid="search-error"
+          role="alert"
+          class="rounded-md bg-error/10 p-3 text-error-ink"
+        >
+          {{ error }}
+        </p>
+      }
+
       @if (store.error(); as error) {
-        <p data-testid="detail-error" role="alert" class="rounded-md bg-error/10 p-3 text-error">
+        <p
+          data-testid="detail-error"
+          role="alert"
+          class="rounded-md bg-error/10 p-3 text-error-ink"
+        >
           {{ error }}
         </p>
       }
@@ -40,12 +55,32 @@ import { ProfilesStore } from './profiles.store';
             <p class="text-fg-secondary">
               Versión {{ p.currentVersion }} · actualizado {{ p.updatedAt | date: 'medium' }}
               @if (p.archivedAt) {
-                · <span class="rounded-full bg-warning/15 px-2 text-warning">Archivado</span>
+                · <span class="rounded-full bg-warning/15 px-2 text-warning-ink">Archivado</span>
               }
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <a mat-flat-button [routerLink]="['/profiles', p.id, 'edit']">Editar</a>
+            @if (!p.archivedAt) {
+              <button
+                mat-flat-button
+                type="button"
+                data-testid="search"
+                [disabled]="searches.running()"
+                (click)="search(p)"
+              >
+                {{ searches.running() ? 'Buscando…' : 'Buscar' }}
+              </button>
+            }
+            @if (searches.runs()[0]; as latest) {
+              <a
+                mat-stroked-button
+                data-testid="latest-run"
+                [routerLink]="['/profiles', p.id, 'runs', latest.id]"
+              >
+                Últimos resultados
+              </a>
+            }
+            <a mat-stroked-button [routerLink]="['/profiles', p.id, 'edit']">Editar</a>
             <a
               mat-stroked-button
               data-testid="duplicate"
@@ -91,6 +126,8 @@ export class ProfileDetailPage {
   readonly id = input.required<string>();
 
   protected readonly store = inject(ProfilesStore);
+  protected readonly searches = inject(SearchRunsStore);
+  private readonly router = inject(Router);
   protected readonly profile = signal<ProfileDetail | null>(null);
   private readonly versions = signal<ProfileVersionItem[]>([]);
   protected readonly newestFirst = computed(() =>
@@ -110,6 +147,14 @@ export class ProfileDetailPage {
       : `Cambió: ${version.changedFields.map((f) => FIELD_LABELS[f] ?? f).join(', ')}`;
   }
 
+  /** Busca con la versión vigente y abre los resultados (JOB-001). */
+  protected async search(profile: ProfileDetail): Promise<void> {
+    const run = await this.searches.run(profile.id);
+    if (run) {
+      await this.router.navigate(['/profiles', profile.id, 'runs', run.run.id]);
+    }
+  }
+
   protected async toggleArchived(profile: ProfileDetail): Promise<void> {
     if (await this.store.setArchived(profile.id, profile.archivedAt == null)) {
       await this.load(profile.id);
@@ -118,6 +163,7 @@ export class ProfileDetailPage {
 
   private async load(id: string): Promise<void> {
     void this.store.loadSources();
+    void this.searches.loadRuns(id);
     const [profile, versions] = await Promise.all([
       this.store.getProfile(id),
       this.store.getVersions(id),

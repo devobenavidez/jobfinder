@@ -60,6 +60,103 @@
         }
       }
     },
+    "/api/profiles/{id}/runs": {
+      "post": {
+        "tags": [
+          "Searches"
+        ],
+        "summary": "Busca con la versión vigente del perfil (JOB-001)",
+        "operationId": "RunSearch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Searches"
+        ],
+        "summary": "Ejecuciones del perfil, la más reciente primero",
+        "operationId": "ListSearchRuns",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{runId}": {
+      "get": {
+        "tags": [
+          "Searches"
+        ],
+        "summary": "Resultados de una ejecución",
+        "operationId": "GetSearchRun",
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/profiles": {
       "get": {
         "tags": [
@@ -313,6 +410,48 @@
           }
         }
       }
+    },
+    "/api/profiles/schema": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "JSON Schema vigente de la definición del perfil (ADR-008)",
+        "operationId": "GetProfileSchema",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profiles/catalog": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Países y regiones que acepta la definición del perfil",
+        "operationId": "GetProfileCatalog",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -387,6 +526,9 @@
           }
         }
       },
+      "JsonObject": {
+        "type": "object"
+      },
       "MinSalary": {
         "type": "object",
         "properties": {
@@ -405,6 +547,115 @@
           }
         },
         "description": "Salario mínimo aceptado, tal como lo expresa el usuario; sin conversión de moneda."
+      },
+      "PostingLink": {
+        "required": [
+          "sourceId",
+          "sourceName",
+          "externalId",
+          "title",
+          "company",
+          "applyUrl",
+          "detailUrl",
+          "mode",
+          "countries",
+          "regions",
+          "salary",
+          "seniority",
+          "publishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "applyUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "detailUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/WorkMode"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "salary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SalaryRange"
+              }
+            ]
+          },
+          "seniority": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "Una oferta de una fuente dentro de un grupo, con su propio enlace y sus datos tal como llegaron (JOB-008)."
+      },
+      "ProfileCatalog": {
+        "required": [
+          "countries",
+          "regions"
+        ],
+        "type": "object",
+        "properties": {
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Códigos ISO 3166-1 alfa-2 (`CountryCodes`), en orden."
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Regiones (`Regions`), en orden."
+          }
+        },
+        "description": "Vocabularios cerrados que acepta la definición del perfil (PRF-002), tomados del código."
       },
       "ProfileDefinition": {
         "type": "object",
@@ -622,6 +873,120 @@
         },
         "description": "Una versión del perfil, con los campos que cambiaron respecto de la anterior (PRF-007)."
       },
+      "RunDetail": {
+        "required": [
+          "run",
+          "results"
+        ],
+        "type": "object",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunResultItem"
+            }
+          }
+        },
+        "description": "Ejecución con sus resultados, ordenados por puntaje."
+      },
+      "RunResultItem": {
+        "required": [
+          "groupId",
+          "score",
+          "factors",
+          "eligibilityConfirmed",
+          "isNew",
+          "firstSeenAt",
+          "postings"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "factors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoreFactor"
+            }
+          },
+          "eligibilityConfirmed": {
+            "type": "boolean"
+          },
+          "isNew": {
+            "type": "boolean"
+          },
+          "firstSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "postings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostingLink"
+            }
+          }
+        },
+        "description": "Una oferta (grupo) del resultado: la primera de IReadOnlyList&lt;PostingLink&gt; RunResultItem.Postings es la de mejor puntaje."
+      },
+      "RunSummary": {
+        "required": [
+          "id",
+          "profileId",
+          "profileVersion",
+          "startedAt",
+          "finishedAt",
+          "total",
+          "new",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profileVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "new": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceRunStatus"
+            }
+          }
+        },
+        "description": "Resumen de una ejecución."
+      },
       "SalaryPeriod": {
         "enum": [
           "Unknown",
@@ -630,6 +995,69 @@
           "Year"
         ],
         "description": "Periodo al que corresponde un salario."
+      },
+      "SalaryRange": {
+        "required": [
+          "min",
+          "max",
+          "currency",
+          "period"
+        ],
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Mínimo, si se informa.",
+            "format": "double"
+          },
+          "max": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Máximo, si se informa.",
+            "format": "double"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Código ISO 4217, si se informa."
+          },
+          "period": {
+            "description": "Periodo del monto.",
+            "$ref": "#/components/schemas/SalaryPeriod"
+          }
+        },
+        "description": "Rango salarial tal como lo informa la fuente; sin conversión de moneda."
+      },
+      "ScoreFactor": {
+        "required": [
+          "key",
+          "points",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Identificador estable del factor."
+          },
+          "points": {
+            "type": "integer",
+            "description": "Puntos enteros que aporta.",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Explicación para el usuario."
+          }
+        },
+        "description": "Un factor del puntaje: qué sumó y por qué (JOB-006)."
       },
       "Seniority": {
         "enum": [
@@ -684,6 +1112,61 @@
         },
         "description": "Fuente disponible, para elegir en el wizard (JF-004)."
       },
+      "SourceRunState": {
+        "enum": [
+          "Queried",
+          "Cached",
+          "Limited",
+          "Failed"
+        ],
+        "description": "Cómo le fue a una fuente en una ejecución (JOB-001, JOB-010)."
+      },
+      "SourceRunStatus": {
+        "required": [
+          "sourceId",
+          "sourceName",
+          "state",
+          "postings",
+          "dataFetchedAt",
+          "limitedUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "description": "Id de la fuente."
+          },
+          "sourceName": {
+            "type": "string",
+            "description": "Nombre para mostrar."
+          },
+          "state": {
+            "description": "Qué pasó.",
+            "$ref": "#/components/schemas/SourceRunState"
+          },
+          "postings": {
+            "type": "integer",
+            "description": "Ofertas que aportó (antes de filtrar).",
+            "format": "int32"
+          },
+          "dataFetchedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Cuándo se obtuvieron los datos usados, si no son de ahora.",
+            "format": "date-time"
+          },
+          "limitedUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Hasta cuándo está limitada, si lo está.",
+            "format": "date-time"
+          }
+        }
+      },
       "UpdateProfileResponse": {
         "required": [
           "profile",
@@ -717,6 +1200,9 @@
     },
     {
       "name": "Sources"
+    },
+    {
+      "name": "Searches"
     },
     {
       "name": "Profiles"

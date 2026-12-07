@@ -23,7 +23,9 @@ public sealed partial class JobicySource(SourceDependencies dependencies) : Json
         // "Start a new automated pass no more than once per hour."
         new RateLimitPolicy(1, TimeSpan.FromHours(1)),
         new Attribution("Ofertas de Jobicy", new Uri("https://jobicy.com")),
-        null);
+        null,
+        // Una pasada por hora como máximo: reusar menos de eso no ahorra llamadas.
+        new CachePolicy(TimeSpan.FromHours(1), null));
 
     /// <inheritdoc />
     protected override HttpRequestMessage BuildRequest(SourceQuery query)

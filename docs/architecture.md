@@ -61,7 +61,12 @@ public sealed record SourceDescriptor(
     SourceCapabilities Capabilities, // [Flags] Keyword | LocationFilter | CompanyList | Salary | Seniority
     RateLimitPolicy RateLimit,       // ej. Remotive: 4/día
     Attribution? Attribution,        // texto + URL si los términos la exigen (Remote OK)
-    Type? SettingsType);             // tipo de settings por fuente (el wizard genera el formulario)
+    Type? SettingsType,              // tipo de settings por fuente (el wizard genera el formulario)
+    CachePolicy Cache);              // ADR-009: reuso sin llamar y antigüedad máxima de los términos
+
+public sealed record CachePolicy(
+    TimeSpan FreshFor,               // se reusa la última respuesta sin llamar (Remotive 6 h)
+    TimeSpan? MaxAge);               // límite de los términos (Get on Board 24 h); null = sin límite
 
 public sealed record SourceQuery(
     IReadOnlyList<string> Keywords,
@@ -138,7 +143,13 @@ Viven en `JobFinder.Sources`. Hacen el HTTP, deserializan, limpian HTML y valida
   - un `429` de la fuente también es `SourceRateLimitedException` (con su `Retry-After`, en segundos
     o fecha): no se reintenta, no cuenta como falla del circuito y **bloquea la fuente** en el
     limitador hasta que pase esa espera;
-  - en memoria hasta JF-005, que lo persiste junto con el caché de respuestas.
+  - el estado (ventana y bloqueo) se guarda por el puerto `ISourceRateLimitStore` de
+    `Sources.Abstractions`, implementado en `Persistence` (`source_rate_limits`). El limitador manda
+    en memoria y escribe cada cambio antes de dejar salir la llamada; **si no puede guardar, la
+    llamada no sale** (ADR-009).
+- **Caché de respuestas:** no es del contrato ni de la clase base. Lo lleva el módulo `Jobs` con
+  las ofertas ya validadas, según la `CachePolicy` de cada fuente, y retira lo que pase de `MaxAge`
+  (ADR-009).
 - **`User-Agent`:** `JobFinder/0.1`, en `SourcesOptions` (sección `Sources`), validado al
   arrancar (`ValidateOnStart`): solo tokens `Nombre/versión`, sin comentarios, correos, URL ni
   dominios; `RateLimitHandler` lo impone en cada intento,
@@ -244,6 +255,15 @@ Modules/Applications/
   de Tailwind (`text-green-700`) ni hex en componentes. `*-solid` es el relleno con texto blanco
   (contraste AA); `text-muted` solo para deshabilitado. `ThemeStore` (`shared/`) cambia y recuerda
   el modo; sin preferencia guardada sigue la del sistema.
+  Los tokens `*-ink` (`text-success-ink`, `text-error-ink`…) son para **texto** semántico; el color
+  base, para bordes y fondos. `npm run theme:check` (lo corre `verify`) exige AA en ambos temas para
+  los pares de tokens que la app usa como texto y que Material tome sus colores de la paleta.
+- La app **no carga la fuente Material Icons**: donde Material pondría un ícono de fuente (por
+  ejemplo el stepper) se usan plantillas propias (`matStepperIcon`) o texto.
+- Interfaz en español: `LOCALE_ID` `es` (fechas y números con `DatePipe`/`DecimalPipe`).
+- Alias de importación en `tsconfig.json`: `@api/*` → cliente generado, `@shared/*` → `src/app/shared`.
+- Los vocabularios cerrados (países ISO, regiones) los da la API (`GET /api/profiles/catalog`); el
+  frontend solo los traduce, no los copia.
 - Estado con `@ngrx/signals` SignalStore por feature; los stores llaman al cliente generado, nunca a
   `HttpClient` directo.
 - Estructura por feature: `profiles/`, `jobs/`, `applications/`, `agent/`, `shared/`.

@@ -42,6 +42,20 @@ public abstract partial class JobSourceContractTests<TSource> where TSource : IJ
     }
 
     [Fact]
+    public void SRC_014_every_source_declares_cache_policy()
+    {
+        using var host = Host("ok.json");
+        CachePolicy cache = host.Source<TSource>().Descriptor.Cache;
+
+        cache.Should().NotBeNull("cada fuente decide cuánto se reusa su respuesta (ADR-009)");
+        cache.FreshFor.Should().BePositive();
+        if (cache.MaxAge is { } maxAge)
+        {
+            cache.FreshFor.Should().BeLessThanOrEqualTo(maxAge, "no se reusa sin llamar más de lo que permiten los términos");
+        }
+    }
+
+    [Fact]
     public async Task SRC_008_valid_fixture_loses_no_postings()
     {
         List<JobPosting> postings = await SearchAsync("ok.json");
