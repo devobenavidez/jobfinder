@@ -1,0 +1,178 @@
+# JF-004 — Perfiles de búsqueda y wizard
+
+- **Nivel:** Feature — hay decisiones por tomar (contenido del perfil, versionado, esquema), riesgo
+  medio sin disparadores de Contrato (aún no hay consumidores del esquema ni datos que migrar) y
+  son varias sesiones en backend y frontend. Requiere ADR por el esquema y el versionado.
+- **Estado:** Listo
+- **Fecha:** 2026-12-06
+- **Módulos:** Profiles | Web
+- **ADRs:** ADR-008 (esquema generado desde el código, `schemaVersion` y versiones como snapshots)
+
+---
+
+## 1. Qué se pidió
+
+### Problema
+Hay que definir perfiles de búsqueda que digan qué ofertas buscar y cómo puntuarlas, y poder tener
+varios a la vez (por ejemplo ".NET", "Angular", ".NET + Angular", "Arquitecto de software").
+
+### Comportamiento esperado
+- Crear un perfil con un wizard: palabras clave, términos de título, palabras a excluir, idioma de
+  las ofertas, ventana de publicación ("últimos N días"), país de residencia, regiones aceptadas,
+  modalidad, seniority, salario mínimo y moneda, fuentes a usar, días para "sin respuesta"
+  (por defecto 21), nombre y etiqueta del CV asociado.
+- Tener varios perfiles activos a la vez.
+- Editar un perfil con el mismo wizard pre-llenado; guardar crea una versión nueva solo si algo
+  cambió, y la anterior se conserva intacta.
+- Ver las versiones anteriores de un perfil (solo lectura, con fecha y qué cambió).
+- Duplicar: crear un perfil nuevo a partir de la **versión actual** de otro (wizard pre-llenado,
+  otro nombre, empieza en versión 1); el original no cambia.
+- Archivar un perfil (deja de usarse en búsquedas, se conserva con sus versiones) y desarchivarlo.
+- El perfil se define con un JSON Schema versionado, y el wizard acepta un estado pre-llenado y puede
+  abrirse directo en el resumen (lo usará JF-014).
+
+### Reglas
+- **PRF-001** — Para guardar un perfil son obligatorios el nombre, al menos una palabra clave o un
+  término de título, y el país de residencia. Lo demás es opcional, y opcional significa que no
+  filtra.
+- **PRF-002** — Los valores cerrados se validan: país de residencia en ISO 3166-1 alfa-2, regiones
+  del vocabulario de `Regions`, fuentes que existen en el sistema, modalidad y seniority de sus
+  listas, idioma en ISO 639-1, moneda del salario mínimo en ISO 4217 (obligatoria si hay salario
+  mínimo, que debe ser mayor que cero). La ventana de publicación y los días para "sin respuesta"
+  son enteros mayores que cero; "sin respuesta" vale 21 si no se indica. La etiqueta del CV es solo
+  texto: JobFinder no guarda el archivo.
+- **PRF-003** — Editar crea una versión nueva solo si la definición cambió; guardar sin cambios no
+  crea versión. Una versión guardada nunca se modifica.
+- **PRF-004** — El nombre no puede repetirse entre los perfiles activos (sin distinguir mayúsculas
+  ni espacios de los extremos).
+- **PRF-005** — Un perfil no se elimina: se archiva. Archivado deja de usarse en búsquedas y conserva
+  todas sus versiones. Desarchivar lo vuelve activo, salvo que su nombre choque con otro activo.
+- **PRF-006** — Duplicar crea un perfil nuevo desde la versión actual del original, que empieza en
+  la versión 1; el original no cambia.
+- **PRF-007** — Las versiones anteriores se pueden consultar en orden, con su fecha y los campos que
+  cambiaron respecto de la anterior; no se editan ni se restauran.
+- **PRF-008** — La definición del perfil tiene un JSON Schema versionado (`schemaVersion`); toda
+  definición guardada valida contra el esquema de su versión, y una definición que no valida se
+  rechaza con el campo y el motivo.
+
+### Criterios de aceptación
+- [ ] Con el wizard se crea un perfil válido y aparece en la lista de activos.
+- [ ] Un perfil sin nombre, sin palabras clave ni términos de título, o sin país, no se guarda y el
+      wizard dice qué falta.
+- [ ] Editar y guardar con cambios crea la versión 2; guardar sin cambios la deja en la 1.
+- [ ] La lista de versiones muestra fecha y campos cambiados de cada una.
+- [ ] Duplicar abre el wizard pre-llenado con la versión actual y crea un perfil nuevo en versión 1.
+- [ ] Dos perfiles activos no pueden llamarse igual; un archivado sí puede compartir nombre con un
+      activo, pero entonces no se desarchiva hasta renombrar uno de los dos.
+- [ ] Archivar y desarchivar funcionan, y el archivado no aparece entre los activos.
+- [ ] El wizard puede abrirse con un estado pre-llenado directo en el paso de resumen.
+- [ ] El JSON Schema del perfil existe en el repo y lo sirve la API.
+
+### Fuera de alcance
+- Importar y exportar perfiles en JSON y el prompt para el agente: JF-014.
+- Settings por fuente (lista de empresas de ATS): JF-008, con TD-004.
+- Ejecutar búsquedas, elegibilidad y puntaje: JF-005.
+- Restaurar una versión anterior.
+- Eliminar perfiles.
+
+### Dudas abiertas
+<!-- Vacío. -->
+
+---
+
+## 2. Diseño
+
+### Enfoque
+Módulo `Profiles` en vertical slices (`docs/architecture.md` §4): `CreateProfile`, `UpdateProfile`,
+`GetProfile`, `ListProfiles`, `ListProfileVersions`, `ArchiveProfile`, `UnarchiveProfile`, más
+`GetProfileSchema`. La definición del perfil es un record C# (`ProfileDefinition`) que se guarda
+entera como `jsonb` en cada versión. El JSON Schema se genera desde ese record y se versiona en
+`agent/schemas/profile.v1.schema.json`; un test verifica que el archivo y el código no divergen
+(ADR-008). Las reglas de PRF-002 que no expresa el esquema
+(país, regiones y fuentes válidas) van en FluentValidation; PRF-004 en el handler, respaldada por
+un índice único parcial. "Qué cambió" (PRF-007) se calcula al leer, comparando versiones
+consecutivas campo por campo; no se guarda. Duplicar es solo del frontend: abre el wizard con la
+versión actual y crea con `POST`. Las fuentes disponibles salen de `GET /api/sources`, que lista los
+`SourceDescriptor` registrados (Modules depende de `Sources.Abstractions`, no de fuentes concretas).
+En Angular: feature `profiles/` con un `ProfilesStore` (SignalStore), lista, detalle con versiones y
+un wizard de pasos con formularios reactivos tipados — Básico (nombre, CV) · Búsqueda (palabras
+clave, títulos, excluir, idiomas, ventana) · Ubicación y modalidad · Nivel y salario · Fuentes y
+seguimiento · Resumen —, que acepta un estado inicial y un paso inicial.
+
+### Superficie
+| Método | Ruta | Propósito |
+|---|---|---|
+| GET | `/api/profiles?includeArchived=` | Lista con nombre, versión actual, estado |
+| GET | `/api/profiles/{id}` | Perfil con su definición actual |
+| POST | `/api/profiles` | Crear (versión 1) → 201 |
+| PUT | `/api/profiles/{id}` | Editar: versión nueva solo si cambió (respuesta indica si se creó) |
+| GET | `/api/profiles/{id}/versions` | Versiones con fecha y campos cambiados |
+| POST | `/api/profiles/{id}/archive` | Archivar |
+| POST | `/api/profiles/{id}/unarchive` | Desarchivar (409 si el nombre choca) |
+| GET | `/api/profiles/schema` | JSON Schema de la definición (versión vigente) |
+| GET | `/api/sources` | Fuentes disponibles: id, nombre, capacidades, atribución |
+
+Errores como `ProblemDetails` con `type` estable: validación (400, con campo y motivo), nombre
+repetido (409), no encontrado (404).
+
+### Datos
+Migración nueva, **no destructiva** (solo tablas nuevas):
+- `search_profiles`: `id` (Guid v7), `name` (nombre actual, para el índice), `current_version`,
+  `created_at`, `archived_at` (null = activo). Índice único parcial sobre `lower(trim(name))` donde
+  `archived_at is null` (PRF-004).
+- `search_profile_versions`: `profile_id`, `number` (PK compuesta), `schema_version`, `definition`
+  (`jsonb`), `created_at`. Sin `UPDATE` desde el código (PRF-003).
+
+`ProfileDefinition` (v1): `name`, `cvLabel?`, `keywords[]`, `titleTerms[]`, `excludedTerms[]`,
+`languages[]`, `publishedWithinDays?`, `residenceCountry`, `acceptedRegions[]`, `workModes[]`,
+`seniorities[]`, `minSalary? { amount, currency, period }`, `sources[]` (vacío = todas),
+`staleAfterDays` (21). Listas vacías = no filtra.
+
+### Plan de tests
+| Regla / criterio | Test |
+|---|---|
+| PRF-001 | `PRF_001_profile_requires_name_keyword_or_title_term_and_residence_country` |
+| PRF-002 | `PRF_002_closed_values_are_validated` · `PRF_002_min_salary_requires_positive_amount_and_currency` · `PRF_002_stale_after_days_defaults_to_21` |
+| PRF-003 | `PRF_003_update_with_changes_creates_new_version` · `PRF_003_update_without_changes_keeps_version` · `PRF_003_previous_versions_are_unchanged` |
+| PRF-004 | `PRF_004_active_profile_names_are_unique_ignoring_case_and_spaces` · `PRF_004_archived_profile_may_share_name` |
+| PRF-005 | `PRF_005_archive_keeps_versions_and_hides_from_active` · `PRF_005_unarchive_fails_when_name_taken` |
+| PRF-006 | `PRF_006_duplicate_prefills_current_version_and_creates_version_1` (Vitest, wizard + store) |
+| PRF-007 | `PRF_007_versions_list_dates_and_changed_fields` |
+| PRF-008 | `PRF_008_committed_schema_matches_definition` · `PRF_008_invalid_definition_is_rejected_with_field_and_reason` · `PRF_008_schema_endpoint_serves_current_schema` |
+| Criterio: wizard pre-llenado en resumen | `PRF_008_wizard_opens_prefilled_on_summary` (Vitest) |
+| Criterio: fuentes disponibles | `Sources_endpoint_lists_registered_descriptors` |
+| Criterio: validación visible | `PRF_001_wizard_shows_missing_required_fields` (Vitest) |
+
+Integración (Testcontainers) para endpoints, índice único y versiones; unit para validación y
+cálculo de cambios; Vitest para store y wizard.
+
+### Riesgos
+- Esquema y versionado decididos en ADR-008: record como fuente de verdad con esquema generado,
+  `schemaVersion` solo con cambios incompatibles, versiones como snapshots `jsonb` inmutables.
+- El esquema será contrato de JF-014 (agente externo): cambiarlo después exige `v2` y validar
+  perfiles guardados con su versión. Por eso PRF-008 nace ahora.
+- `GET /api/sources` expone descriptores; si JF-008 cambia `SettingsType` (TD-004), este endpoint
+  crecerá — fuera de alcance aquí.
+
+---
+
+## 3. Bitácora de construcción
+
+---
+
+## 4. Enmiendas
+
+### 2026-12-06 — Esquema y versionado decididos (sección 2: *Enfoque*, *Riesgos*)
+ADR-008 decide lo que la sección 2 dejaba abierto: `ProfileDefinition` es la fuente de verdad y el
+JSON Schema se genera desde él (con listas cerradas tomadas de `Regions`, `CountryCodes` y los
+enums) y se compara contra `agent/schemas/profile.v1.schema.json`; `schemaVersion` sube solo con
+cambios incompatibles, conservando los esquemas anteriores y convirtiendo en memoria; cada versión
+del perfil es un snapshot `jsonb` inmutable. El plan de tests no cambia: `PRF_008_committed_schema_matches_definition`
+cubre la comparación.
+
+---
+
+## 5. Cierre
+- **Implementado:**
+- **Verificado:**
+- **Pendiente:**

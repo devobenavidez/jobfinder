@@ -181,6 +181,9 @@ public interface IAgentBridge
   entrada → mismo texto → mismo `sha256`, que se guarda.
 - La salida se valida contra `agent/schemas/<template>.schema.json`. Inválida → rechazada con el
   motivo; nunca se guarda a medias.
+- El esquema del perfil (`agent/schemas/profile.v<N>.schema.json`) se **genera** desde el record
+  `ProfileDefinition` y un test exige que el archivo coincida; `schemaVersion` sube solo con cambios
+  incompatibles y los esquemas anteriores se conservan (ADR-008).
 - Adaptador inicial: archivos (`inbox/{requestId}.prompt.md` ↔ `outbox/{requestId}.result.json`).
 
 ---
@@ -219,6 +222,9 @@ Modules/Applications/
 - EF Core code-first con migraciones en `JobFinder.Persistence/Migrations`.
 - `jsonb` para settings por perfil/fuente y para `Extra`; `tsvector` generado sobre título + descripción.
 - Las postulaciones guardan **snapshot** de la oferta (título, empresa, descripción, URLs) al aplicar.
+- **Perfiles versionados (ADR-008):** cada versión es un snapshot inmutable de la definición
+  completa en `jsonb` (`search_profile_versions`, con `schema_version`); nunca se actualiza. Búsquedas
+  y postulaciones apuntan a `(perfil, versión)`.
 - Borrado: archivar es `ArchivedAt`; eliminar es borrado real y solo por acción explícita.
 - Migración que borra o transforma datos existentes = nivel **Contrato**.
 

@@ -255,3 +255,63 @@ adaptador y su fixture.
 - Dependencia nueva: AngleSharp 1.11.0 (reciente, 2026-11-24; si falla, se fija la 1.10.x).
 **Feature:** JF-002
 **Status:** accepted
+
+---
+
+## ADR-008 — [2026-12] Esquema del perfil generado desde el código y versiones como snapshots
+
+**Contexto:** JF-004 crea los perfiles de búsqueda, versionados: cada búsqueda y postulación debe
+poder decir con qué definición exacta se hizo. La definición del perfil tendrá un JSON Schema que
+JF-014 entregará a un agente externo para generar perfiles desde un CV (mismo patrón que ADR-004:
+esquema obligatorio y salida validada). Hay que decidir de dónde sale ese esquema, cuándo cambia de
+versión y cómo se guardan las versiones del perfil.
+
+**Decisión:**
+1. **La fuente de verdad es el record C# `ProfileDefinition`.** El JSON Schema se **genera** desde él
+   con `JsonSchemaExporter` (System.Text.Json) y se enriquece al generarlo con lo que el tipo no
+   expresa:
+   - obligatorios;
+   - listas cerradas tomadas del código: `Regions`, `CountryCodes`, modalidad y seniority;
+   - patrones de moneda (ISO 4217) e idioma (ISO 639-1);
+   - descripciones para el agente.
+
+   El resultado se versiona en `agent/schemas/profile.v<N>.schema.json`; un test falla si el archivo
+   no coincide con lo que genera el código (como `api:check` con el cliente Angular). El backend
+   valida con FluentValidation, y un test comprueba que lo que acepta también valida contra el
+   esquema.
+2. **`schemaVersion` cambia solo con cambios incompatibles.** Agregar un campo opcional mantiene la
+   versión (se regenera el archivo). Quitar o renombrar un campo, volverlo obligatorio, restringir
+   valores o cambiar su significado crea la versión siguiente:
+   - se agrega `profile.v<N+1>.schema.json` y se **conservan** los anteriores;
+   - lo guardado nunca se reescribe: cada versión del perfil conserva su `schemaVersion` y una
+     función `v<N> → v<N+1>` la convierte en memoria al leerla;
+   - un JSON de una versión anterior (JF-014) se valida contra su esquema y se convierte, o se
+     rechaza con un mensaje claro si ya no se puede convertir;
+   - ese cambio es nivel **Contrato**.
+3. **Cada versión del perfil es un snapshot inmutable.** `search_profile_versions` guarda la
+   definición completa como `jsonb`, con `schema_version` y fecha, y nunca se actualiza;
+   `search_profiles` solo lleva id, nombre actual (para el índice único de activos), versión vigente
+   y `archived_at`. "Qué cambió" se calcula al leer, comparando versiones consecutivas campo por
+   campo. Búsquedas y postulaciones (JF-005, JF-006) apuntan a `(perfil, número de versión)`.
+
+**Alternativas consideradas:**
+- JSON Schema escrito a mano y validación con una librería de JSON Schema — descartada: doble
+  mantenimiento (esquema, record y listas cerradas copiadas) y una dependencia más.
+- Esquema y record escritos a mano en paralelo — descartada: es la opción que más se desincroniza.
+- Subir `schemaVersion` con cada cambio, aunque sea un campo opcional — descartada: obliga a
+  convertir y mantener versiones por cambios que no rompen nada.
+- Guardar solo las diferencias entre versiones — descartada: reconstruir una versión recorre la
+  cadena, y un eslabón roto corrompe todas las siguientes.
+- Columnas relacionales por campo (y tablas hijas para listas) — descartada: cada campo nuevo es una
+  migración y versionarlo multiplica tablas; el volumen (pocos perfiles, pocas versiones) no lo pide.
+
+**Consecuencias:**
+- El esquema que ve el agente nunca se desalinea del código ni de los vocabularios; a cambio, lo que
+  el esquema no puede expresar (que una fuente exista, el nombre único) solo lo valida el backend.
+- Consultar perfiles por un campo de la definición es sobre `jsonb`; aceptable para el volumen.
+- Las funciones de conversión entre versiones se acumulan; se podan solo si ningún perfil guardado
+  ni JSON aceptado usa ya la versión vieja.
+- `SettingsType` (ADR-007, TD-004) no se revisa en JF-004, como anticipaba ADR-007: ninguna fuente
+  integrada tiene settings, así que pasa a JF-008.
+**Feature:** JF-004
+**Status:** accepted
