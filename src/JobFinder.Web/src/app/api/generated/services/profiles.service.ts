@@ -16,10 +16,16 @@ import { createProfile } from '../fn/profiles/create-profile';
 import { CreateProfile$Params } from '../fn/profiles/create-profile';
 import { getProfile } from '../fn/profiles/get-profile';
 import { GetProfile$Params } from '../fn/profiles/get-profile';
+import { getProfileCatalog } from '../fn/profiles/get-profile-catalog';
+import { GetProfileCatalog$Params } from '../fn/profiles/get-profile-catalog';
+import { getProfileSchema } from '../fn/profiles/get-profile-schema';
+import { GetProfileSchema$Params } from '../fn/profiles/get-profile-schema';
+import { JsonObject } from '../models/json-object';
 import { listProfiles } from '../fn/profiles/list-profiles';
 import { ListProfiles$Params } from '../fn/profiles/list-profiles';
 import { listProfileVersions } from '../fn/profiles/list-profile-versions';
 import { ListProfileVersions$Params } from '../fn/profiles/list-profile-versions';
+import { ProfileCatalog } from '../models/profile-catalog';
 import { ProfileDetail } from '../models/profile-detail';
 import { ProfileSummary } from '../models/profile-summary';
 import { ProfileVersionItem } from '../models/profile-version-item';
@@ -277,6 +283,76 @@ export class ProfilesService extends BaseService {
     const resp = this.unarchiveProfile$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<ProfileSummary>): ProfileSummary => r.body)
+    );
+  }
+
+  /** Path part for operation `getProfileSchema()` */
+  static readonly GetProfileSchemaPath = '/api/profiles/schema';
+
+  /**
+   * JSON Schema vigente de la definición del perfil (ADR-008).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getProfileSchema()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getProfileSchema$Response(params?: GetProfileSchema$Params, context?: HttpContext): Observable<StrictHttpResponse<JsonObject>> {
+    const obs = getProfileSchema(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * JSON Schema vigente de la definición del perfil (ADR-008).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getProfileSchema$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getProfileSchema(params?: GetProfileSchema$Params, context?: HttpContext): Observable<JsonObject> {
+    const resp = this.getProfileSchema$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<JsonObject>): JsonObject => r.body)
+    );
+  }
+
+  /** Path part for operation `getProfileCatalog()` */
+  static readonly GetProfileCatalogPath = '/api/profiles/catalog';
+
+  /**
+   * Países y regiones que acepta la definición del perfil.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getProfileCatalog()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getProfileCatalog$Response(params?: GetProfileCatalog$Params, context?: HttpContext): Observable<StrictHttpResponse<ProfileCatalog>> {
+    const obs = getProfileCatalog(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Países y regiones que acepta la definición del perfil.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getProfileCatalog$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getProfileCatalog(params?: GetProfileCatalog$Params, context?: HttpContext): Observable<ProfileCatalog> {
+    const resp = this.getProfileCatalog$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<ProfileCatalog>): ProfileCatalog => r.body)
     );
   }
 

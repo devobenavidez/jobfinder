@@ -55,4 +55,16 @@ describe('ProfilesStore', () => {
 
     expect(calls).toEqual([{ includeArchived: true }]);
   });
+
+  it('PRF_002_loads_the_catalog_from_the_api_once', async () => {
+    let calls = 0;
+    const catalog = { countries: ['CO'], regions: ['LATAM'] };
+    const store = setup({ getProfileCatalog: () => (calls++, of(catalog)) });
+
+    await store.loadCatalog();
+    await store.loadCatalog();
+
+    expect(store.catalog()).toEqual(catalog);
+    expect(calls).toBe(1);
+  });
 });

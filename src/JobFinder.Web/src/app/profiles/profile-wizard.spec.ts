@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ProfileCatalog } from '@api/models/profile-catalog';
 import { ProfileDefinition } from '@api/models/profile-definition';
 import { ProfileWizard } from './profile-wizard';
 
@@ -16,9 +17,14 @@ const definition: ProfileDefinition = {
   staleAfterDays: 21,
 };
 
-async function render(inputs: { initial?: ProfileDefinition | null; startAtSummary?: boolean }) {
+async function render(inputs: {
+  initial?: ProfileDefinition | null;
+  startAtSummary?: boolean;
+  catalog?: ProfileCatalog | null;
+}) {
   TestBed.configureTestingModule({ imports: [ProfileWizard] });
   const fixture = TestBed.createComponent(ProfileWizard);
+  fixture.componentRef.setInput('catalog', inputs.catalog ?? null);
   fixture.componentRef.setInput('initial', inputs.initial ?? null);
   fixture.componentRef.setInput('startAtSummary', inputs.startAtSummary ?? false);
   const saved: ProfileDefinition[] = [];
@@ -110,5 +116,43 @@ describe('ProfileWizard', () => {
     const summary = element.querySelector('[data-testid="wizard-summary"]')?.textContent ?? '';
     expect(summary).toContain('Arquitecto de software');
     expect(summary).toContain('.net, azure');
+  });
+
+  it('PRF_002_wizard_offers_the_countries_and_regions_from_the_api', async () => {
+    const { fixture, element } = await render({
+      catalog: { countries: ['MX', 'CO'], regions: ['LATAM', 'EUROPE'] },
+    });
+
+    const optionsOf = async (name: string) => {
+      const trigger = element.querySelector(`mat-select[formcontrolname="${name}"]`) as HTMLElement;
+      trigger.click();
+      await fixture.whenStable();
+      // Solo el panel de este desplegable: el anterior puede seguir en el DOM mientras se cierra.
+      const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
+      const texts = [...(panel?.querySelectorAll('mat-option') ?? [])].map((o) =>
+        o.textContent?.trim(),
+      );
+      document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
+      await fixture.whenStable();
+      return texts;
+    };
+
+    expect(await optionsOf('residenceCountry')).toEqual(['Colombia (CO)', 'México (MX)']);
+    expect(await optionsOf('acceptedRegions')).toEqual(['Latinoamérica', 'Europa']);
+  });
+
+  it('step headers show numbers, never icon-font ligature text', async () => {
+    const { fixture, element } = await render({ initial: definition });
+
+    // Pasar al paso 2 deja el 1 como "editado": Material pondría la ligadura "create" (o "done")
+    // de la fuente Material Icons, que la app no carga.
+    (element.querySelectorAll('[role="tab"]')[1] as HTMLElement).click();
+    await fixture.whenStable();
+
+    const headers = [...element.querySelectorAll('[role="tab"]')].map(
+      (t) => t.textContent?.trim() ?? '',
+    );
+    expect(headers[0]).toMatch(/^1\s*Básico$/);
+    expect(headers.join(' ')).not.toMatch(/create|done|edit/);
   });
 });

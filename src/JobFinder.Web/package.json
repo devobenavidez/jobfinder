@@ -11,6 +11,7 @@
     "test:ci": "ng test --watch=false --coverage",
     "generate": "node scripts/generate.mjs",
     "api:check": "node scripts/api-check.mjs",
+    "theme:check": "node scripts/theme-check.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

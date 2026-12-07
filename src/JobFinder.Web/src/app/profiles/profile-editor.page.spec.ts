@@ -28,6 +28,7 @@ async function render(inputs: { id?: string; from?: string }) {
   const created: ProfileDefinition[] = [];
   const updated: { id: string; body: ProfileDefinition }[] = [];
   const profiles: Partial<ProfilesService> = {
+    getProfileCatalog: () => of({ countries: ['CO'], regions: ['LATAM'] }),
     getProfile: ({ id }) => of({ ...original, id }),
     createProfile: ({ body }) => (
       created.push(body),

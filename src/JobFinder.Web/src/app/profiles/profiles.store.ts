@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { ProfileCatalog } from '@api/models/profile-catalog';
 import { ProfileDefinition } from '@api/models/profile-definition';
 import { ProfileDetail } from '@api/models/profile-detail';
 import { ProfileSummary } from '@api/models/profile-summary';
@@ -17,6 +18,8 @@ interface ProfilesState {
   profiles: ProfileSummary[];
   includeArchived: boolean;
   sources: SourceInfo[];
+  /** Países y regiones que acepta la API (PRF-002). */
+  catalog: ProfileCatalog | null;
   loading: boolean;
   saving: boolean;
   /** Error general (no encontrado, nombre repetido, API caída…). */
@@ -29,6 +32,7 @@ const initialState: ProfilesState = {
   profiles: [],
   includeArchived: false,
   sources: [],
+  catalog: null,
   loading: false,
   saving: false,
   error: null,
@@ -73,6 +77,14 @@ export const ProfilesStore = signalStore(
         if (store.sources().length > 0) return;
         try {
           patchState(store, { sources: await firstValueFrom(sourcesApi.listSources()) });
+        } catch (error) {
+          fail(error);
+        }
+      },
+      async loadCatalog(): Promise<void> {
+        if (store.catalog()) return;
+        try {
+          patchState(store, { catalog: await firstValueFrom(api.getProfileCatalog()) });
         } catch (error) {
           fail(error);
         }

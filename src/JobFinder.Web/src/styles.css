@@ -11,7 +11,10 @@
      el relleno usa #059669; en oscuro el primario de relleno es #2563EB (#3B82F6 da 3,7:1).
    - accent-ink: texto sobre accent-soft (badges de coincidencia).
    - text-muted es solo para deshabilitado (2,6:1 sobre blanco), nunca para texto informativo.
-   - El modo oscuro define sus propios estados semánticos (los del claro se apagan sobre fondo oscuro). */
+   - El modo oscuro define sus propios estados semánticos (los del claro se apagan sobre fondo oscuro).
+   - *-ink: texto semántico (insignias, mensajes de error). En claro, success/warning/error/info como
+     texto sobre su propio fondo suave no llegan a 4,5:1; los *-ink sí. El color base queda para
+     bordes, íconos y fondos. scripts/theme-check.mjs comprueba todos estos pares en ambos temas. */
 :root {
   /* Marca */
   --selrole-primary: #1e40af;
@@ -42,6 +45,10 @@
   --selrole-warning: #d97706;
   --selrole-error: #dc2626;
   --selrole-info: #0284c7;
+  --selrole-success-ink: #166534;
+  --selrole-warning-ink: #92400e;
+  --selrole-error-ink: #b91c1c;
+  --selrole-info-ink: #075985;
 }
 
 [data-theme='dark'] {
@@ -70,6 +77,10 @@
   --selrole-warning: #f59e0b;
   --selrole-error: #f87171;
   --selrole-info: #38bdf8;
+  --selrole-success-ink: #22c55e;
+  --selrole-warning-ink: #f59e0b;
+  --selrole-error-ink: #f87171;
+  --selrole-info-ink: #38bdf8;
 }
 
 /* Tokens como utilidades de Tailwind: bg-surface, text-fg-secondary, border-border, bg-success/15… */
@@ -95,4 +106,8 @@
   --color-warning: var(--selrole-warning);
   --color-error: var(--selrole-error);
   --color-info: var(--selrole-info);
+  --color-success-ink: var(--selrole-success-ink);
+  --color-warning-ink: var(--selrole-warning-ink);
+  --color-error-ink: var(--selrole-error-ink);
+  --color-info-ink: var(--selrole-info-ink);
 }

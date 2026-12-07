@@ -3,7 +3,7 @@
 - **Nivel:** Feature — hay decisiones por tomar (contenido del perfil, versionado, esquema), riesgo
   medio sin disparadores de Contrato (aún no hay consumidores del esquema ni datos que migrar) y
   son varias sesiones en backend y frontend. Requiere ADR por el esquema y el versionado.
-- **Estado:** En construcción
+- **Estado:** Cerrado
 - **Fecha:** 2026-12-06
 - **Módulos:** Profiles | Web
 - **ADRs:** ADR-008 (esquema generado desde el código, `schemaVersion` y versiones como snapshots)
@@ -262,6 +262,33 @@ cálculo de cambios; Vitest para store y wizard.
 - Falta / retomar en: `/odd-verify JF-004`. Al cerrar, reflejar en `docs/architecture.md` §6 los alias
   `@api/*` y `@shared/*`, el locale `es` y que la app no carga Material Icons (íconos propios).
 
+### 2026-12-06 — Advertencias y sugerencias de `/odd-verify`
+- Hecho (pedido por el usuario; ver la enmienda "Catálogo de vocabularios y esquema en el OpenAPI"):
+  - Tests del store escritos sin RED: verificados por mutación (sin `fieldErrors` → falla
+    `PRF_008_keeps_api_field_errors_for_the_wizard`; sin `detail` del 409 → falla
+    `PRF_005_reports_name_conflict_when_unarchiving`; sin `includeArchived` → falla
+    `PRF_005_reloads_with_archived_when_asked`). El código quedó intacto.
+  - Copia de países en el frontend eliminada: `GET /api/profiles/catalog` (`ProfileCatalog`, de
+    `CountryCodes` y `Regions`); el store lo carga una vez y el wizard arma países y regiones con él.
+  - `GET /api/profiles/schema` entra al OpenAPI (`GetProfileSchema`); cliente regenerado.
+  - Paleta: `scripts/theme-check.mjs` (`npm run theme:check`, nuevo paso `paleta (contraste)` en
+    `verify`) comprueba 14 pares de texto en claro y oscuro y los 7 reemplazos de Material. Encontró
+    que en claro el texto semántico no llegaba a AA (insignias 2,7–2,8:1, errores 3,8:1): nuevos
+    tokens `--selrole-{success,warning,error,info}-ink` y los usos pasan a `text-*-ink`.
+  - Tests de lo visual que jsdom sí ve: íconos del stepper sin ligaduras de fuente y locale `es`
+    (ambos confirmados por mutación: sin `matStepperIcon` o sin `LOCALE_ID` fallan).
+  - `docs/architecture.md` §6: tokens `*-ink` y `theme:check`, sin Material Icons, locale `es`, alias
+    `@api/*` y `@shared/*`, vocabularios desde la API.
+  - `docs/backlog.md`: TD-009 (prueba de humo end-to-end en navegador con Playwright).
+  - Los tres perfiles "(prueba)" de la base local quedaron archivados (con sus 4 versiones).
+- Lo que sigue sin test automático: etiquetas del stepper cortadas y ancho del campo de moneda (solo
+  se ven en un navegador real) → TD-009.
+- Tests: Vitest 26 — pasan; `Modules.Tests` + 2 (`PRF_002_catalog_serves_the_closed_vocabularies`,
+  `PRF_008_schema_endpoint_is_in_openapi`) — pasan (RED visto antes de implementar ambos, y
+  `PRF_002_wizard_offers_the_countries_and_regions_from_the_api`, `PRF_002_loads_the_catalog_from_the_api_once`).
+- verify: `pwsh scripts/verify.ps1` → exit 0
+- Falta / retomar en: `/odd-close JF-004`.
+
 ---
 
 ## 4. Enmiendas
@@ -274,9 +301,62 @@ cambios incompatibles, conservando los esquemas anteriores y convirtiendo en mem
 del perfil es un snapshot `jsonb` inmutable. El plan de tests no cambia: `PRF_008_committed_schema_matches_definition`
 cubre la comparación.
 
+### 2026-12-06 — Catálogo de vocabularios y esquema en el OpenAPI (sección 2: *Superficie*, *Plan de tests*)
+Lo pidió el usuario tras `/odd-verify`: el frontend tenía su propia copia de los 249 códigos de
+país, y `GET /api/profiles/schema` estaba fuera del OpenAPI (JF-014 lo necesita en el cliente).
+- Nuevo `GET /api/profiles/catalog`: países (`CountryCodes`) y regiones (`Regions`) que acepta la
+  API; el wizard los toma de ahí y la copia del frontend se elimina. Test
+  `PRF_002_catalog_serves_the_closed_vocabularies` (y el wizard recibe los países por input).
+- `GET /api/profiles/schema` entra al OpenAPI como `GetProfileSchema`. Test
+  `PRF_008_schema_endpoint_is_in_openapi`.
+- Tests de lo visual que jsdom sí puede ver: contraste AA de la paleta en ambos temas, tokens de
+  Material reemplazados, locale `es` y stepper sin texto de íconos de fuente.
+
 ---
 
 ## 5. Cierre
 - **Implementado:**
-- **Verificado:**
+  - Definición del perfil (`ProfileDefinition`) con normalización estable y JSON Schema generado
+    desde el código, versionado en `agent/schemas/profile.v1.schema.json` (ADR-008).
+  - Validación PRF-001/PRF-002 con mensajes en español por campo; vocabularios cerrados servidos por
+    `GET /api/profiles/catalog`.
+  - Perfiles versionados en `search_profiles` + `search_profile_versions` (snapshots `jsonb`
+    inmutables, índice único parcial de nombres activos); migración `AddSearchProfiles`, no
+    destructiva, aplicada a la base local.
+  - API: listar (con archivados), crear, ver, editar (versión solo si cambió), versiones con campos
+    cambiados, archivar, desarchivar, esquema (`GET /api/profiles/schema`, en el OpenAPI) y fuentes
+    (`GET /api/sources`); errores como ProblemDetails con `type` estable.
+  - Angular: navegación Inicio/Perfiles, lista, detalle con historial, wizard de 6 pasos con estado
+    pre-llenado y apertura en el resumen, editor para nuevo/editar/duplicar.
+  - Paleta: tokens `*-ink` para texto semántico, contraste AA en claro y oscuro comprobado por
+    `npm run theme:check` (nuevo paso de `verify`); locale `es`; stepper sin fuente de íconos.
+- **Verificado:** `pwsh scripts/verify.ps1` → exit 0 (2026-12-06, después de los últimos cambios),
+  con tests de integración (Testcontainers) y el paso `paleta (contraste)`.
+  - PRF-001 — `PRF_001_profile_requires_name_keyword_or_title_term_and_residence_country`,
+    `PRF_001_wizard_shows_missing_required_fields` — pasan.
+  - PRF-002 — `PRF_002_closed_values_are_validated`, `PRF_002_min_salary_requires_positive_amount_and_currency`,
+    `PRF_002_stale_after_days_defaults_to_21`, `PRF_002_catalog_serves_the_closed_vocabularies`,
+    `PRF_002_wizard_offers_the_countries_and_regions_from_the_api`, `PRF_002_loads_the_catalog_from_the_api_once` — pasan.
+  - PRF-003 — `PRF_003_update_with_changes_creates_new_version`, `PRF_003_update_without_changes_keeps_version`,
+    `PRF_003_previous_versions_are_unchanged`, `PRF_003_normalization_makes_equivalent_definitions_equal` — pasan.
+  - PRF-004 — `PRF_004_active_profile_names_are_unique_ignoring_case_and_spaces`,
+    `PRF_004_archived_profile_may_share_name` — pasan.
+  - PRF-005 — `PRF_005_archive_keeps_versions_and_hides_from_active`, `PRF_005_unarchive_fails_when_name_taken`,
+    `PRF_005_lists_active_profiles_and_archives_one`, `PRF_005_reports_name_conflict_when_unarchiving`,
+    `PRF_005_reloads_with_archived_when_asked` — pasan.
+  - PRF-006 — `PRF_006_duplicate_prefills_current_version_and_creates_version_1` — pasa.
+  - PRF-007 — `PRF_007_versions_list_dates_and_changed_fields`, `PRF_007_shows_versions_newest_first_with_changed_fields` — pasan.
+  - PRF-008 — `PRF_008_committed_schema_matches_definition`, `PRF_008_accepted_definitions_validate_against_the_schema`,
+    `PRF_008_schema_closes_the_vocabularies_from_code`, `PRF_008_invalid_definition_is_rejected_with_field_and_reason`,
+    `PRF_008_api_rejects_invalid_definition_with_problem_details`, `PRF_008_schema_endpoint_serves_current_schema`,
+    `PRF_008_schema_endpoint_is_in_openapi`, `PRF_008_keeps_api_field_errors_for_the_wizard`,
+    `PRF_008_wizard_opens_prefilled_on_summary` — pasan.
+  - Criterios de aceptación: los 9 cubiertos por los tests anteriores; crear con el wizard y verlo en
+    la lista también se recorrió a mano en Chrome (revisión visual, artefacto citado en la bitácora).
+  - Tests que no partieron de un RED (store) verificados por mutación; los de stepper y locale, también.
 - **Pendiente:**
+  - TD-009 — prueba de humo end-to-end en navegador (Playwright): etiquetas cortadas del stepper y
+    ancho del campo de moneda solo se ven en un navegador real.
+  - JF-014 — perfil desde CV vía agente: consume el esquema (`GetProfileSchema` ya en el cliente) y
+    el wizard pre-llenado que deja este ítem.
+  - TD-004 — `SettingsType` sigue sin revisarse (pasa a JF-008, sin cambios aquí).

@@ -78,7 +78,7 @@
       <mat-form-field>
         <mat-label>País de residencia</mat-label>
         <mat-select formControlName="residenceCountry" required>
-          @for (country of countries; track country.code) {
+          @for (country of countries(); track country.code) {
             <mat-option [value]="country.code">{{ country.name }} ({{ country.code }})</mat-option>
           }
         </mat-select>
@@ -87,7 +87,7 @@
       <mat-form-field>
         <mat-label>Regiones aceptadas</mat-label>
         <mat-select formControlName="acceptedRegions" multiple>
-          @for (region of regions; track region.value) {
+          @for (region of regions(); track region.value) {
             <mat-option [value]="region.value">{{ region.label }}</mat-option>
           }
         </mat-select>
@@ -179,7 +179,7 @@
         <div
           data-testid="wizard-problems"
           role="alert"
-          class="rounded-md bg-error/10 p-3 text-error"
+          class="rounded-md bg-error/10 p-3 text-error-ink"
         >
           <p class="font-semibold">Falta completar:</p>
           <ul class="list-disc pl-5">
@@ -194,7 +194,7 @@
         <div
           data-testid="wizard-api-errors"
           role="alert"
-          class="rounded-md bg-error/10 p-3 text-error"
+          class="rounded-md bg-error/10 p-3 text-error-ink"
         >
           <p class="font-semibold">La API rechazó el perfil:</p>
           <ul class="list-disc pl-5">

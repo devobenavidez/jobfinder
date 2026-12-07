@@ -5,6 +5,7 @@ using JobFinder.Modules.Profiles;
 using JobFinder.Modules.Profiles.Definition;
 using JobFinder.Modules.Sources;
 using JobFinder.Persistence;
+using JobFinder.Sources.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -152,6 +153,15 @@ public sealed class ProfilesEndpointsTests(ProfilesApiFixture api) : IClassFixtu
         JsonObject served = await Client.GetOkAsync<JsonObject>("/api/profiles/schema");
 
         JsonNode.DeepEquals(served, ProfileSchema.Generate()).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task PRF_002_catalog_serves_the_closed_vocabularies()
+    {
+        ProfileCatalog catalog = await Client.GetOkAsync<ProfileCatalog>("/api/profiles/catalog");
+
+        catalog.Countries.Should().BeEquivalentTo(CountryCodes.All).And.BeInAscendingOrder(StringComparer.Ordinal);
+        catalog.Regions.Should().BeEquivalentTo(Regions.All);
     }
 
     [Fact]

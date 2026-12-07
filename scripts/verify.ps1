@@ -98,6 +98,8 @@ if ($Scope -in 'all', 'frontend') {
                 2 { Add-Result 'cliente OpenAPI' 'NO VERIFICADO' 'falta openapi/jobfinder-api.json (compila la API)' }
                 default { Add-Result 'cliente OpenAPI' 'FALLA' 'desactualizado: npm run generate' }
             }
+            # Contraste AA de la paleta Selrole en claro y oscuro, y reemplazos del tema de Material.
+            Invoke-Step 'paleta (contraste)' { node scripts/theme-check.mjs } | Out-Null
             Invoke-Step 'ng build' { npx ng build } | Out-Null
             Invoke-Step 'ng test' { npm test --silent } | Out-Null
         }

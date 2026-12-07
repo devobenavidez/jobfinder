@@ -26,7 +26,7 @@ import { ProfilesStore } from './profiles.store';
       </mat-checkbox>
 
       @if (store.error(); as error) {
-        <p data-testid="list-error" role="alert" class="rounded-md bg-error/10 p-3 text-error">
+        <p data-testid="list-error" role="alert" class="rounded-md bg-error/10 p-3 text-error-ink">
           {{ error }}
         </p>
       }
@@ -49,7 +49,7 @@ import { ProfilesStore } from './profiles.store';
               </a>
               <span class="text-fg-secondary"> · versión {{ profile.currentVersion }}</span>
               @if (profile.archived) {
-                <span class="ml-2 rounded-full bg-warning/15 px-2 text-sm text-warning"
+                <span class="ml-2 rounded-full bg-warning/15 px-2 text-sm text-warning-ink"
                   >Archivado</span
                 >
               }

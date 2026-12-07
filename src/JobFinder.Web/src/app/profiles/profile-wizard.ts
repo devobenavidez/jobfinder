@@ -17,14 +17,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { StepperSelectionEvent } from '@angular/cdk/stepper';
 import { MatStepperModule } from '@angular/material/stepper';
+import { ProfileCatalog } from '@api/models/profile-catalog';
 import { ProfileDefinition } from '@api/models/profile-definition';
 import { SourceInfo } from '@api/models/source-info';
 import { merge, scan } from 'rxjs';
 import {
-  COUNTRIES,
+  countryOptions,
   FIELD_LABELS,
   LANGUAGES,
-  REGIONS,
+  regionOptions,
   SALARY_PERIODS,
   SENIORITIES,
   WORK_MODES,
@@ -56,6 +57,8 @@ const SUMMARY_STEP = 5;
   templateUrl: './profile-wizard.html',
 })
 export class ProfileWizard {
+  /** Países y regiones que acepta la API (`GET /api/profiles/catalog`). */
+  readonly catalog = input<ProfileCatalog | null>(null);
   readonly initial = input<ProfileDefinition | null>(null);
   readonly startAtSummary = input(false);
   readonly sources = input<SourceInfo[]>([]);
@@ -65,8 +68,8 @@ export class ProfileWizard {
   readonly save = output<ProfileDefinition>();
 
   protected readonly form = buildProfileForm(inject(FormBuilder));
-  protected readonly countries = COUNTRIES;
-  protected readonly regions = REGIONS;
+  protected readonly countries = computed(() => countryOptions(this.catalog()?.countries ?? []));
+  protected readonly regions = computed(() => regionOptions(this.catalog()?.regions ?? []));
   protected readonly languages = LANGUAGES;
   protected readonly workModes = WORK_MODES;
   protected readonly seniorities = SENIORITIES;

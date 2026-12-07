@@ -33,13 +33,18 @@ const COPY_SUFFIX = ' (copia)';
       </div>
 
       @if (store.error(); as error) {
-        <p data-testid="editor-error" role="alert" class="rounded-md bg-error/10 p-3 text-error">
+        <p
+          data-testid="editor-error"
+          role="alert"
+          class="rounded-md bg-error/10 p-3 text-error-ink"
+        >
           {{ error }}
         </p>
       }
 
       @if (ready()) {
         <app-profile-wizard
+          [catalog]="store.catalog()"
           [initial]="initial()"
           [sources]="store.sources()"
           [fieldErrors]="store.fieldErrors()"
@@ -89,6 +94,7 @@ export class ProfileEditorPage {
     this.ready.set(false);
     this.store.clearErrors();
     void this.store.loadSources();
+    void this.store.loadCatalog();
     const source = id ?? from;
     if (!source) {
       this.initial.set(null);
