@@ -33,16 +33,23 @@ public sealed class StoredPosting
 }
 
 /// <summary>
-/// Qué grupo es cada oferta de una fuente, sin nada de su contenido (JOB-009): sobrevive al retiro de
-/// JOB-011, así lo que se retira y vuelve cae en su grupo y no sale como nuevo.
+/// Qué grupo es cada oferta de una fuente (JOB-009): sobrevive al retiro de JOB-011, así lo que se
+/// retira y vuelve cae en su grupo y no sale como nuevo. Guarda solo un hash de
+/// <c>(fuente, id externo)</c>: el id de Get on Board es un slug con título y empresa, y su contenido
+/// no puede quedar más de 24 h (T&amp;C §7.1, ADR-009).
 /// </summary>
 public sealed class PostingIdentity
 {
-    public string SourceId { get; set; } = string.Empty;
+    /// <summary>Expresión SQL que calcula <see cref="Key"/> igual que <see cref="KeyOf"/> (la usa la migración).</summary>
+    public const string KeySql = "encode(sha256(convert_to(source_id || '|' || external_id, 'UTF8')), 'hex')";
 
-    public string ExternalId { get; set; } = string.Empty;
+    /// <summary>sha256 en hexadecimal de <c>fuente|id externo</c>.</summary>
+    public string Key { get; set; } = string.Empty;
 
     public Guid GroupId { get; set; }
+
+    public static string KeyOf(string sourceId, string externalId) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{sourceId}|{externalId}")));
 }
 
 /// <summary>Última respuesta buena de una fuente para una consulta (JOB-010).</summary>

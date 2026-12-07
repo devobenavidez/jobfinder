@@ -139,11 +139,11 @@ internal sealed partial class SearchRunner(
                 .ConfigureAwait(false))
             .ToDictionary(p => (p.SourceId, p.ExternalId));
         // La identidad sobrevive al retiro (JOB-009): lo retirado que vuelve cae en su grupo.
-        Dictionary<(string, string), PostingIdentity> identities = (await db.PostingIdentities
-                .Where(p => sourceIds.Contains(p.SourceId) && externalIds.Contains(p.ExternalId))
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false))
-            .ToDictionary(p => (p.SourceId, p.ExternalId));
+        string[] identityKeys = [.. incoming.Select(x => PostingIdentity.KeyOf(x.Posting.SourceId, x.Posting.ExternalId)).Distinct()];
+        Dictionary<string, PostingIdentity> identities = await db.PostingIdentities
+            .Where(p => identityKeys.Contains(p.Key))
+            .ToDictionaryAsync(p => p.Key, cancellationToken)
+            .ConfigureAwait(false);
 
         var keyed = incoming.Select(x => (x.Posting, x.ConfirmedAt,
             Url: JobGrouping.NormalizeUrl(x.Posting.ApplyUrl), Key: JobGrouping.CompanyTitleKey(x.Posting.Company, x.Posting.Title))).ToList();
@@ -173,14 +173,15 @@ internal sealed partial class SearchRunner(
             else
             {
                 // Dentro de una misma fuente manda el id externo: solo se agrupa con otras fuentes.
-                Guid groupId = identities.TryGetValue((posting.SourceId, posting.ExternalId), out PostingIdentity? identity)
+                string identityKey = PostingIdentity.KeyOf(posting.SourceId, posting.ExternalId);
+                Guid groupId = identities.TryGetValue(identityKey, out PostingIdentity? identity)
                     ? identity.GroupId
                     : candidates.FirstOrDefault(c => c.SourceId != posting.SourceId
                         && JobGrouping.SameOffer(c.NormalizedApplyUrl, c.CompanyTitleKey, c.PublishedAt, url, key, posting.PublishedAt))?.GroupId
                       ?? Guid.CreateVersion7(confirmedAt);
                 if (identity is null)
                 {
-                    db.PostingIdentities.Add(new PostingIdentity { SourceId = posting.SourceId, ExternalId = posting.ExternalId, GroupId = groupId });
+                    db.PostingIdentities.Add(new PostingIdentity { Key = identityKey, GroupId = groupId });
                 }
 
                 stored = new StoredPosting

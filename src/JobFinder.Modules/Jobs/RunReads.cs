@@ -69,15 +69,15 @@ internal static class RunReads
             .Select(result => new RunResultItem(
                 result.GroupId,
                 result.Score,
-                JsonSerializer.Deserialize<List<ScoreFactor>>(result.Factors, Json) ?? [],
+                // La explicación sale de la mejor oferta (la primera): si ya no se puede mostrar, tampoco
+                // su explicación, aunque el retiro todavía no la haya vaciado (JOB-011).
+                visibility.ShowsBest(result) ? JsonSerializer.Deserialize<List<ScoreFactor>>(result.Factors, Json) ?? [] : [],
                 result.EligibilityConfirmed,
                 result.IsNew,
                 firstSeen.GetValueOrDefault(result.GroupId, run.StartedAt),
                 visibility.Links(result)))
-            .Where(item => item.Postings.Count > 0)
-            .OrderByDescending(item => item.Score)
-            .ThenByDescending(item => item.FirstSeenAt)
-            .ThenBy(item => item.GroupId)];
+            .Where(item => item.Postings.Count > 0)];
+        items = ResultOrder.Sort(items);
 
         return new RunDetail(Summary(run, items.Count, items.Count(i => i.IsNew)), items);
     }
@@ -88,12 +88,14 @@ internal static class RunReads
         private readonly Dictionary<Guid, StoredPosting> _live;
         private readonly Dictionary<string, SourceDescriptor> _sources;
         private readonly DateTimeOffset _now;
+        private readonly TimeSpan _unknownMaxAge;
 
         private Visibility(Dictionary<Guid, StoredPosting> live, Dictionary<string, SourceDescriptor> sources, DateTimeOffset now)
         {
             _live = live;
             _sources = sources;
             _now = now;
+            _unknownMaxAge = SourceTerms.UnknownSourceMaxAge(sources.Values);
         }
 
         public static async Task<Visibility> LoadAsync(
@@ -131,6 +133,11 @@ internal static class RunReads
             return links;
         }
 
+        /// <summary>Si la mejor oferta del resultado, de la que sale su explicación, se puede mostrar.</summary>
+        public bool ShowsBest(SearchRunResult result) =>
+            result.PostingIds.Count > 0 && (Snapshot(result).ContainsKey(result.PostingIds[0])
+                || (_live.TryGetValue(result.PostingIds[0], out StoredPosting? stored) && IsCurrent(stored)));
+
         /// <summary>Si el resultado tiene algún enlace que se puede mostrar (sin leer el contenido).</summary>
         public bool Shows(SearchRunResult result)
         {
@@ -138,9 +145,15 @@ internal static class RunReads
             return result.PostingIds.Any(id => snapshot.ContainsKey(id) || (_live.TryGetValue(id, out StoredPosting? stored) && IsCurrent(stored)));
         }
 
-        /// <summary>JOB-011: lo de una fuente con <c>MaxAge</c> no se muestra pasado ese plazo sin confirmar, aunque el retiro no haya corrido.</summary>
-        private bool IsCurrent(StoredPosting stored) =>
-            !_sources.TryGetValue(stored.SourceId, out SourceDescriptor? d) || d.Cache.MaxAge is not { } max || _now - stored.LastConfirmedAt < max;
+        /// <summary>
+        /// JOB-011: lo de una fuente con <c>MaxAge</c> no se muestra pasado ese plazo sin confirmar, aunque
+        /// el retiro no haya corrido. Una fuente que ya no está registrada usa el plazo más estricto.
+        /// </summary>
+        private bool IsCurrent(StoredPosting stored)
+        {
+            TimeSpan? max = _sources.TryGetValue(stored.SourceId, out SourceDescriptor? d) ? d.Cache.MaxAge : _unknownMaxAge;
+            return max is null || _now - stored.LastConfirmedAt < max;
+        }
 
         private string Name(string sourceId) => _sources.TryGetValue(sourceId, out SourceDescriptor? d) ? d.DisplayName : sourceId;
 

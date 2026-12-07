@@ -25,21 +25,17 @@ namespace JobFinder.Persistence.Migrations
 
             modelBuilder.Entity("JobFinder.Persistence.Jobs.PostingIdentity", b =>
                 {
-                    b.Property<string>("SourceId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("source_id");
-
-                    b.Property<string>("ExternalId")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("external_id");
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("key")
+                        .IsFixedLength();
 
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid")
                         .HasColumnName("group_id");
 
-                    b.HasKey("SourceId", "ExternalId");
+                    b.HasKey("Key");
 
                     b.ToTable("posting_identities", (string)null);
                 });

@@ -17,7 +17,7 @@ public sealed class SourceQueriesTests
         SourceQuery qb = SourceQueries.From(b, Now);
 
         SourceQueries.Hash(qa).Should().Be(SourceQueries.Hash(qb), "reordenar términos no debe gastar otra llamada");
-        qa.Keywords.Should().Equal(qb.Keywords, "las fuentes reciben la misma consulta que da la clave del caché");
+        qb.Keywords.Should().Equal(["C#", ".NET", "Angular"], "las fuentes reciben el orden del usuario (Jobicy corta en 140 caracteres)");
     }
 
     [Fact]

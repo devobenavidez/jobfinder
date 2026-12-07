@@ -34,9 +34,8 @@ internal sealed class PostingIdentityConfiguration : IEntityTypeConfiguration<Po
     public void Configure(EntityTypeBuilder<PostingIdentity> builder)
     {
         builder.ToTable("posting_identities");
-        builder.HasKey(p => new { p.SourceId, p.ExternalId });
-        builder.Property(p => p.SourceId).HasColumnName("source_id").HasMaxLength(100);
-        builder.Property(p => p.ExternalId).HasColumnName("external_id").HasMaxLength(500);
+        builder.HasKey(p => p.Key);
+        builder.Property(p => p.Key).HasColumnName("key").HasMaxLength(64).IsFixedLength();
         builder.Property(p => p.GroupId).HasColumnName("group_id");
     }
 }

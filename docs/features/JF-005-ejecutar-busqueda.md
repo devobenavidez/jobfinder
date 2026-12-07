@@ -297,6 +297,40 @@ usuario); los resultados de ejecuciones anteriores pierden ese enlace.
 - Falta / retomar en: aplicar la migración a la base local (con el visto bueno del usuario); luego
   `/odd-verify JF-005`.
 
+### 2026-12-07 (correcciones de la segunda `/odd-verify`)
+- Hecho: el bloqueante (ids de Get on Board en claro en `posting_identities`), la advertencia (el
+  retiro de cada hora sin bloqueo) y 3 sugerencias. Ver *Enmiendas*.
+- Migración `AddPostingIdentitiesAndRunSnapshots` rehecha: clave hash en lugar del id; no está
+  aplicada a la base local.
+- Tests: 98 en `Modules.Tests`. Los nuevos se probaron rompiendo el código: sin el bloqueo en el
+  retiro, sin el plazo para fuentes desconocidas, sin el desempate y con la consulta ordenada, cada
+  uno falla. El de la consulta no lo detectaba al principio, porque los datos ya venían en orden; se
+  corrigieron los datos.
+- Falta / retomar en: `/odd-verify JF-005`; aplicar la migración a la base local con el visto bueno
+  del usuario.
+
+### 2026-12-07 (correcciones de la tercera `/odd-verify`)
+- Hecho: el piso de 24 h para fuentes desconocidas; la opción a para la explicación derivada de Get
+  on Board; el test del retiro con señal; el SQL literal en la migración; el test de lectura de
+  fuentes desconocidas. Ver *Enmiendas*.
+- Tests: 101 en `Modules.Tests` y 8 en la página de resultados.
+  - Probados rompiendo el código: sin el vaciado de explicaciones, el test falla.
+  - `JOB_011_unknown_source_is_hidden_when_read` pasó de entrada: con Get on Board registrada, el
+    plazo ya salía bien. El piso lo cubre `JOB_011_unknown_source_max_age_has_a_fixed_floor`, que
+    falló primero.
+- Falta / retomar en: `/odd-verify JF-005`; aplicar la migración a la base local con el visto bueno
+  del usuario; anotar en ADR-009 lo de la clave seudónima (`/odd-adr`).
+
+### 2026-12-07 (cuarta `/odd-verify` y ajuste final)
+- Migración `AddPostingIdentitiesAndRunSnapshots` aplicada a la base local, con el visto bueno del
+  usuario: las 79 ofertas guardadas tienen su identidad (clave y grupo coinciden). La versión vieja
+  con ids en claro nunca se aplicó.
+- Cuarta revisión independiente: sin bloqueantes. Se corrigió su advertencia (explicación de Get on
+  Board vencida visible hasta la pasada de cada hora) con
+  `JOB_011_detail_hides_explanation_of_expired_getonbrd_before_removal`, que falló primero.
+- verify: `pwsh scripts/verify.ps1` → exit 0 (319 tests .NET, 38 web).
+- Falta / retomar en: `/odd-close JF-005`; anotar en ADR-009 lo de la clave seudónima (`/odd-adr`).
+
 ---
 
 ## 4. Enmiendas
@@ -376,6 +410,56 @@ usuario); los resultados de ejecuciones anteriores pierden ese enlace.
   - `SRC_013_database_store_wins_regardless_of_registration_order`;
   - Web: `JOB_008_place_shows_regions_in_spanish_and_short_country_lists`,
     `JOB_008_alternate_link_subtitle_ignores_case`.
+
+### 2026-12-07 — Segunda verificación independiente (sección 2)
+- **Corrige la entrada anterior:** `posting_identities` no guardaba "sin contenido". El id de Get
+  on Board es un slug con título, empresa y modalidad, y quedaba sin plazo (T&C §7.1, ADR-009).
+  Ahora la tabla guarda solo `key` = sha256 de `fuente|id externo` y el grupo. La migración
+  `AddPostingIdentitiesAndRunSnapshots` se rehízo antes de aplicarse en ninguna base y calcula la
+  misma clave en SQL (`PostingIdentity.KeySql`).
+- **El retiro de cada hora espera a la búsqueda en curso** (`SearchRunGate`): no borra entre la carga
+  y el guardado.
+- **Fuente que ya no está registrada:** su contenido se retira y se oculta con el plazo más estricto
+  conocido (hoy 24 h): sin saber sus términos, se asume lo peor.
+- **Consulta:** las fuentes reciben las palabras clave en el orden del usuario (sin repetir); solo la
+  clave del caché las ordena.
+- **Orden de resultados:** `ResultOrder.Sort` (puntaje, primera vez vista, grupo) con test unitario;
+  sale `JOB_009_equal_scores_keep_a_stable_order`, que no detectaba si se quitaba el desempate.
+- **Tests nuevos:**
+  - `JOB_011_identities_keep_no_posting_content`;
+  - `JOB_011_unknown_source_is_treated_as_the_strictest`;
+  - `JOB_011_hourly_removal_waits_for_a_running_search`;
+  - `JOB_009_equal_scores_order_by_group`, `JOB_009_equal_scores_newer_first_seen_goes_first`;
+  - además, `JOB_011_detail_hides_getonbrd_postings_unconfirmed_for_24h` revisa también la lista.
+
+### 2026-12-07 — Tercera verificación independiente (sección 2)
+- **Piso fijo para fuentes desconocidas:** `SourceTerms.UnknownSourceMaxAge` = el `MaxAge` más corto
+  entre las registradas y nunca más de 24 h, aunque ya no quede ninguna fuente con `MaxAge` (por
+  ejemplo, si se quita el conector de Get on Board).
+- **Explicación derivada de lo retirado (decisión del usuario, opción a):** la explicación del
+  puntaje sale de la mejor oferta del grupo. Si esa oferta se retira y no quedó en la foto, el retiro
+  vacía su explicación (`factors = []`). El número del puntaje se conserva, y la pantalla dice que
+  la explicación se retiró por los términos de la fuente.
+- **Clave de identidad:** es un sha256 de un id que se puede adivinar; seudonimiza, no anonimiza.
+  Se acepta para una herramienta local y de un usuario: no guarda texto de la oferta, y sin el id
+  no se recupera nada. Queda pendiente anotarlo en ADR-009 (`/odd-adr`).
+- **Caché y recorte de Jobicy:** el caché ignora el orden de las palabras clave, pero Jobicy recorta
+  su `tag` en 140 caracteres según ese orden. Al reordenarlas puede reusarse una respuesta pedida
+  con otro recorte; es un compromiso aceptado. Dura lo que la frescura del caché (1 h), salvo que
+  Jobicy esté limitada o falle: entonces se reusa su última respuesta guardada, de cualquier
+  antigüedad (Jobicy no tiene `MaxAge`).
+- **Migración:** el SQL de la clave va literal (migración congelada), igual a `PostingIdentity.KeySql`.
+- **La explicación se oculta también al leer:** si la mejor oferta del grupo ya no se puede mostrar
+  (Get on Board vencida antes de la pasada de cada hora), la explicación sale vacía, igual que después
+  del retiro (cuarta verificación independiente).
+- **Tests nuevos:**
+  - `JOB_011_unknown_source_max_age_has_a_fixed_floor`;
+  - `JOB_011_unknown_source_is_hidden_when_read`;
+  - `JOB_011_removal_clears_explanations_taken_from_getonbrd`;
+  - Web: `JOB_011_retired_explanation_says_why`;
+  - `JOB_011_detail_hides_explanation_of_expired_getonbrd_before_removal`.
+  - `JOB_011_hourly_removal_waits_for_a_running_search` ahora espera a que la búsqueda esté dentro
+    de la fuente, con una señal en lugar de una demora.
 
 ---
 

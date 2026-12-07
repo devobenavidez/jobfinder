@@ -78,6 +78,17 @@ describe('RunResultsPage', () => {
     expect(factors).toContain('+10 Elegibilidad confirmada');
   });
 
+  it('JOB_011_retired_explanation_says_why', async () => {
+    const { element } = await render(detail({ results: [result({ factors: [] })] }));
+
+    const card = cards(element)[0];
+    expect(card.querySelector('[data-testid="score"]')?.textContent).toContain('80');
+    expect(card.querySelectorAll('[data-testid="score-factor"]')).toHaveLength(0);
+    expect(card.querySelector('[data-testid="factors-retired"]')?.textContent).toContain(
+      'términos de la fuente',
+    );
+  });
+
   it('JOB_004_shows_unconfirmed_badge', async () => {
     const { element } = await render();
 

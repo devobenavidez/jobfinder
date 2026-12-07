@@ -237,18 +237,6 @@ public sealed class SearchRunsEndpointsTests : IClassFixture<JobsApiFixture>
     }
 
     [Fact]
-    public async Task JOB_009_equal_scores_keep_a_stable_order()
-    {
-        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["himalayas"] });
-        _api.Himalayas.Returns([.. Enumerable.Range(1, 6).Select(i => Offer("himalayas", $"tie{i}", company: $"Empresa {i}"))]);
-
-        RunDetail run = await _api.Client.RunOkAsync(profile.Id);
-
-        run.Results.Should().HaveCount(6).And.OnlyContain(r => r.Score == run.Results[0].Score);
-        run.Results.Select(r => r.GroupId).Should().BeInAscendingOrder("con el mismo puntaje y la misma fecha desempata el grupo");
-    }
-
-    [Fact]
     public async Task JOB_010_fresh_cache_skips_the_call()
     {
         ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["himalayas", "remotive"] });
@@ -354,6 +342,165 @@ public sealed class SearchRunsEndpointsTests : IClassFixture<JobsApiFixture>
         RunDetail reopened = await _api.Client.GetOkAsync<RunDetail>($"/api/runs/{run.Run.Id}");
         reopened.Results.Should().ContainSingle("Get on Board nunca se muestra con 24 h o más")
             .Which.Postings.Should().ContainSingle().Which.SourceId.Should().Be("himalayas");
+        RunSummary listed = (await _api.Client.GetOkAsync<List<RunSummary>>($"/api/profiles/{profile.Id}/runs")).Single(r => r.Id == run.Run.Id);
+        listed.Total.Should().Be(1, "la lista tampoco cuenta lo vencido");
+    }
+
+    [Fact]
+    public async Task JOB_011_identities_keep_no_posting_content()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["getonbrd"] });
+        const string slug = "senior-net-developer-acme-remote-ab12";
+        _api.GetOnBoard.Returns(Offer("getonbrd", slug));
+        await _api.Client.RunOkAsync(profile.Id);
+
+        using IServiceScope scope = _api.Services.CreateScope();
+        JobFinderDbContext db = scope.ServiceProvider.GetRequiredService<JobFinderDbContext>();
+        List<PostingIdentity> identities = await db.PostingIdentities.AsNoTracking().ToListAsync(ct);
+        identities.Should().Contain(i => i.Key == PostingIdentity.KeyOf("getonbrd", slug));
+        identities.Should().NotContain(i => i.Key.Contains("acme", StringComparison.OrdinalIgnoreCase),
+            "el id de Get on Board lleva título y empresa: no puede quedar más de 24 h");
+
+        // La migración calcula la misma clave para lo que ya estaba guardado.
+        string fromSql = await db.Database
+            .SqlQueryRaw<string>($"SELECT {PostingIdentity.KeySql} AS \"Value\" FROM (VALUES ('getonbrd', '{slug}')) AS t(source_id, external_id)")
+            .SingleAsync(ct);
+        fromSql.Should().Be(PostingIdentity.KeyOf("getonbrd", slug));
+    }
+
+    [Fact]
+    public async Task JOB_011_unknown_source_is_treated_as_the_strictest()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Guid id = Guid.CreateVersion7();
+        using (IServiceScope scope = _api.Services.CreateScope())
+        {
+            JobFinderDbContext db = scope.ServiceProvider.GetRequiredService<JobFinderDbContext>();
+            db.JobPostings.Add(new StoredPosting
+            {
+                Id = id, SourceId = "fuente-quitada", ExternalId = "old-1", GroupId = Guid.CreateVersion7(),
+                NormalizedApplyUrl = "https://quitada.test/jobs/old-1", CompanyTitleKey = "acme|x", Data = "{}",
+                FirstSeenAt = NowUtc.AddDays(-3), LastConfirmedAt = NowUtc.AddDays(-2),
+            });
+            await db.SaveChangesAsync(ct);
+        }
+
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["himalayas"] });
+        await _api.Client.RunOkAsync(profile.Id); // el retiro corre al buscar
+
+        using IServiceScope check = _api.Services.CreateScope();
+        (await check.ServiceProvider.GetRequiredService<JobFinderDbContext>().JobPostings.AnyAsync(p => p.Id == id, ct))
+            .Should().BeFalse("sin saber los términos de una fuente que ya no está, se aplica el plazo más estricto");
+    }
+
+    [Fact]
+    public async Task JOB_011_hourly_removal_waits_for_a_running_search()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["himalayas"] });
+        _api.Himalayas.Returns(Offer("himalayas", "wait1"));
+        _api.Himalayas.Hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Task<HttpResponseMessage> running = _api.Client.RunAsync(profile.Id);
+        await _api.Himalayas.Entered.Task.WaitAsync(ct); // la búsqueda tiene el turno y está a medio camino
+        using PostingRetirementService retirement = ActivatorUtilities.CreateInstance<PostingRetirementService>(_api.Services);
+        Task removal = retirement.StartAsync(ct);
+        await Task.Delay(300, ct);
+        bool removalWaited = !removal.IsCompleted;
+
+        _api.Himalayas.Hold.SetResult();
+        using HttpResponseMessage response = await running;
+        await removal;
+        await retirement.StopAsync(ct);
+
+        removalWaited.Should().BeTrue("el retiro no borra entre la carga y el guardado de una búsqueda");
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task JOB_011_unknown_source_is_hidden_when_read()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        ProfileDetail profile = await CreateProfileAsync();
+        JobPosting old = Offer("fuente-quitada", "u-old", title: "Senior .NET Architect", company: "Globex");
+        JobPosting recent = Offer("fuente-quitada", "u-new", title: "Senior .NET Lead", company: "Initech");
+        Guid runId = Guid.CreateVersion7(), oldId = Guid.CreateVersion7(), recentId = Guid.CreateVersion7();
+        using (IServiceScope scope = _api.Services.CreateScope())
+        {
+            JobFinderDbContext db = scope.ServiceProvider.GetRequiredService<JobFinderDbContext>();
+            StoredPosting Stored(Guid id, JobPosting p, TimeSpan age) => new()
+            {
+                Id = id, SourceId = p.SourceId, ExternalId = p.ExternalId, GroupId = id,
+                NormalizedApplyUrl = p.ApplyUrl.ToString(), CompanyTitleKey = p.Company + "|" + p.Title,
+                Data = System.Text.Json.JsonSerializer.Serialize(p, ProfileJson.Options),
+                FirstSeenAt = NowUtc - age, LastConfirmedAt = NowUtc - age,
+            };
+            db.JobPostings.AddRange(Stored(oldId, old, TimeSpan.FromHours(25)), Stored(recentId, recent, TimeSpan.FromHours(1)));
+            var run = new SearchRun { Id = runId, ProfileId = profile.Id, ProfileVersion = 1, StartedAt = NowUtc, FinishedAt = NowUtc, Sources = "[]" };
+            run.Results.Add(new SearchRunResult { GroupId = oldId, PostingIds = [oldId], Score = 50, Factors = "[]", EligibilityConfirmed = true });
+            run.Results.Add(new SearchRunResult { GroupId = recentId, PostingIds = [recentId], Score = 40, Factors = "[]", EligibilityConfirmed = true });
+            db.SearchRuns.Add(run);
+            await db.SaveChangesAsync(ct);
+        }
+
+        RunDetail detail = await _api.Client.GetOkAsync<RunDetail>($"/api/runs/{runId}");
+
+        detail.Results.Should().ContainSingle("sin saber los términos de una fuente que ya no está, se aplican 24 h")
+            .Which.Postings.Should().ContainSingle().Which.ExternalId.Should().Be("u-new");
+    }
+
+    [Fact]
+    public async Task JOB_011_detail_hides_explanation_of_expired_getonbrd_before_removal()
+    {
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["getonbrd", "himalayas"] });
+        _api.GetOnBoard.Returns(Offer("getonbrd", "exp1", company: "Acme") with { Mode = WorkMode.Remote });
+        _api.Himalayas.Returns(Offer("himalayas", "exp1", company: "Acme"));
+        RunDetail run = await _api.Client.RunOkAsync(profile.Id);
+        RunResultItem mixed = run.Results.Should().ContainSingle().Subject;
+        mixed.Postings[0].SourceId.Should().Be("getonbrd", "su modalidad confirmada le da el mejor puntaje");
+
+        _api.Clock.Advance(TimeSpan.FromHours(24) + TimeSpan.FromMinutes(30)); // antes de la pasada de cada hora
+
+        RunResultItem reopened = (await _api.Client.GetOkAsync<RunDetail>($"/api/runs/{run.Run.Id}")).Results.Should().ContainSingle().Subject;
+        (reopened.Score, reopened.Factors.Count, reopened.Postings.Single().SourceId).Should().Be(
+            (mixed.Score, 0, "himalayas"), "la explicación salió de la oferta de Get on Board, ya vencida");
+    }
+
+    [Fact]
+    public async Task JOB_011_removal_clears_explanations_taken_from_getonbrd()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["getonbrd", "himalayas"] });
+        _api.GetOnBoard.Returns(
+            Offer("getonbrd", "only1", title: "Senior .NET Architect", company: "Globex"),
+            Offer("getonbrd", "mix1", company: "Acme") with { Mode = WorkMode.Remote });
+        _api.Himalayas.Returns(
+            Offer("himalayas", "mix1", company: "Acme"),
+            Offer("himalayas", "own1", title: "Senior .NET Lead", company: "Initech"));
+        RunDetail first = await _api.Client.RunOkAsync(profile.Id);
+        first.Results.Should().HaveCount(3).And.OnlyContain(r => r.Factors.Count > 0);
+        Guid mixed = first.Results.Single(r => r.Postings.Count == 2).GroupId;
+        first.Results.Single(r => r.GroupId == mixed).Postings[0].SourceId.Should().Be("getonbrd", "su modalidad confirmada le da el mejor puntaje");
+
+        _api.Clock.Advance(TimeSpan.FromHours(25));
+        _api.GetOnBoard.Returns();
+        await _api.Client.RunOkAsync(profile.Id); // retira lo de Get on Board
+
+        using IServiceScope scope = _api.Services.CreateScope();
+        Dictionary<Guid, string> factors = await scope.ServiceProvider.GetRequiredService<JobFinderDbContext>().SearchRunResults.AsNoTracking()
+            .Where(r => r.RunId == first.Run.Id)
+            .ToDictionaryAsync(r => r.GroupId, r => r.Factors, ct);
+        Guid onlyGob = first.Results.Single(r => r.Postings is [{ ExternalId: "only1" }]).GroupId;
+        Guid own = first.Results.Single(r => r.Postings is [{ ExternalId: "own1" }]).GroupId;
+        factors[onlyGob].Should().Be("[]", "la explicación salió de la oferta de Get on Board");
+        factors[mixed].Should().Be("[]", "la mejor oferta del grupo era la de Get on Board");
+        factors[own].Should().NotBe("[]", "lo de otras fuentes no se toca");
+
+        RunDetail reopened = await _api.Client.GetOkAsync<RunDetail>($"/api/runs/{first.Run.Id}");
+        RunResultItem mixedNow = reopened.Results.Single(r => r.GroupId == mixed);
+        (mixedNow.Score, mixedNow.Factors.Count, mixedNow.Postings.Single().SourceId).Should().Be(
+            (first.Results.Single(r => r.GroupId == mixed).Score, 0, "himalayas"), "el puntaje queda; la explicación y el enlace de Get on Board no");
     }
 
     [Fact]

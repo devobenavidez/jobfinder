@@ -138,6 +138,12 @@ type SortBy = 'score' | 'firstSeen';
                     <summary class="cursor-pointer text-sm text-fg-secondary">
                       Por qué este puntaje
                     </summary>
+                    @if (item.factors.length === 0) {
+                      <p data-testid="factors-retired" class="pt-1 text-sm text-fg-secondary">
+                        La explicación se retiró junto con la oferta de origen, por los términos de
+                        la fuente. El puntaje es el que tuvo en esta búsqueda.
+                      </p>
+                    }
                     <ul class="pt-1 text-sm">
                       @for (factor of item.factors; track factor.key) {
                         <li

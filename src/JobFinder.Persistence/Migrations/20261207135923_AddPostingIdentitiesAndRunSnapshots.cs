@@ -22,19 +22,22 @@ namespace JobFinder.Persistence.Migrations
                 name: "posting_identities",
                 columns: table => new
                 {
-                    source_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    external_id = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    key = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false),
                     group_id = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_posting_identities", x => new { x.source_id, x.external_id });
+                    table.PrimaryKey("PK_posting_identities", x => x.key);
                 });
 
-            // Las ofertas ya guardadas conservan su grupo (JOB-009). Solo copia ids; no borra nada.
+            // Las ofertas ya guardadas conservan su grupo (JOB-009). Solo el hash de (fuente, id);
+            // no copia ids en claro ni borra nada. Texto literal (migración congelada), igual a
+            // PostingIdentity.KeySql, que JOB_011_identities_keep_no_posting_content compara con KeyOf
+            // contra Postgres.
             migrationBuilder.Sql(
-                "INSERT INTO posting_identities (source_id, external_id, group_id) " +
-                "SELECT source_id, external_id, group_id FROM job_postings ON CONFLICT DO NOTHING;");
+                "INSERT INTO posting_identities (key, group_id) " +
+                "SELECT encode(sha256(convert_to(source_id || '|' || external_id, 'UTF8')), 'hex'), group_id " +
+                "FROM job_postings ON CONFLICT DO NOTHING;");
         }
 
         /// <inheritdoc />
