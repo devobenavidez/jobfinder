@@ -32,6 +32,19 @@ public sealed class StoredPosting
     public DateTimeOffset LastConfirmedAt { get; set; }
 }
 
+/// <summary>
+/// Qué grupo es cada oferta de una fuente, sin nada de su contenido (JOB-009): sobrevive al retiro de
+/// JOB-011, así lo que se retira y vuelve cae en su grupo y no sale como nuevo.
+/// </summary>
+public sealed class PostingIdentity
+{
+    public string SourceId { get; set; } = string.Empty;
+
+    public string ExternalId { get; set; } = string.Empty;
+
+    public Guid GroupId { get; set; }
+}
+
 /// <summary>Última respuesta buena de una fuente para una consulta (JOB-010).</summary>
 public sealed class SourceResponse
 {
@@ -74,6 +87,12 @@ public sealed class SearchRunResult
 
     /// <summary>Ofertas del grupo que entraron en esta ejecución.</summary>
     public List<Guid> PostingIds { get; set; } = [];
+
+    /// <summary>
+    /// Enlace de cada oferta tal como quedó en esta ejecución, por id de oferta, en JSON. Solo de
+    /// fuentes sin <c>MaxAge</c>: lo de Get on Board se lee vivo y se retira (JOB-011).
+    /// </summary>
+    public string Snapshot { get; set; } = "{}";
 
     public int Score { get; set; }
 

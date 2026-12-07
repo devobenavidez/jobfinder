@@ -57,12 +57,12 @@ public static class Scoring
 
         bool modeFits = posting.Mode != WorkMode.Unknown && (profile.WorkModes.Count == 0 || profile.WorkModes.Contains(posting.Mode));
         factors.Add(modeFits
-            ? new("work-mode", 5, $"Modalidad confirmada: {posting.Mode}")
+            ? new("work-mode", 5, $"Modalidad confirmada: {ModeLabel(posting.Mode)}")
             : new("work-mode", 0, "Modalidad sin confirmar"));
 
         bool seniorityFits = posting.Seniority is { } s && (profile.Seniorities.Count == 0 || profile.Seniorities.Contains(s));
         factors.Add(seniorityFits
-            ? new("seniority", 5, $"Seniority confirmada: {posting.Seniority}")
+            ? new("seniority", 5, $"Seniority confirmada: {SeniorityLabel(posting.Seniority!.Value)}")
             : new("seniority", 0, "Seniority sin confirmar"));
 
         bool salaryFits = profile.MinSalary is { } min
@@ -84,6 +84,24 @@ public static class Scoring
         string which = found.Count > 0 ? string.Join(", ", found) : "ninguna";
         return new ScoreFactor(key, points, $"{label}: {which} ({found.Count} de {total})");
     }
+
+    private static string ModeLabel(WorkMode mode) => mode switch
+    {
+        WorkMode.Remote => "Remoto",
+        WorkMode.Hybrid => "Híbrido",
+        WorkMode.Onsite => "Presencial",
+        _ => "no indicada",
+    };
+
+    private static string SeniorityLabel(Seniority seniority) => seniority switch
+    {
+        Seniority.Intern => "Práctica",
+        Seniority.Junior => "Junior",
+        Seniority.Mid => "Semi senior",
+        Seniority.Senior => "Senior",
+        Seniority.Lead => "Lead",
+        _ => seniority.ToString(),
+    };
 
     /// <summary>5 si es de hoy, bajando a 0 a los 14 días; por días de calendario (UTC), así el mismo día da lo mismo.</summary>
     private static ScoreFactor Recency(DateTimeOffset? published, DateTimeOffset now)

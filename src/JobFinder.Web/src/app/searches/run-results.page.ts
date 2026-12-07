@@ -16,7 +16,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { RouterLink } from '@angular/router';
 import { RunResultItem } from '@api/models/run-result-item';
 import { SourceRunStatus } from '@api/models/source-run-status';
-import { modeLabel, placeLabel, sourceStatusLabel } from './search-text';
+import { modeLabel, placeLabel, sameOffer, sourceStatusLabel } from './search-text';
 import { SearchRunsStore } from './search-runs.store';
 
 type SortBy = 'score' | 'firstSeen';
@@ -162,7 +162,7 @@ type SortBy = 'score' | 'firstSeen';
                         >
                           Aplicar en {{ posting.sourceName }} ↗
                         </a>
-                        @if (posting.title !== main.title || posting.company !== main.company) {
+                        @if (!same(posting, main)) {
                           <span class="text-sm text-fg-secondary"
                             >{{ posting.title }} · {{ posting.company }}</span
                           >
@@ -210,6 +210,7 @@ export class RunResultsPage {
   protected readonly onlyNew = signal(false);
   protected readonly mode = modeLabel;
   protected readonly place = placeLabel;
+  protected readonly same = sameOffer;
 
   /** Filtro "solo nuevas" y orden (JOB-009); la API ya las entrega por puntaje. */
   protected readonly visible = computed<RunResultItem[]>(() => {

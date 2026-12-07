@@ -31,12 +31,26 @@ public sealed class ScoringTests
             new("keywords-title", 7, "Palabras clave en el título: .NET (1 de 3)"),
             new("keywords-description", 13, "Palabras clave en la descripción: .NET, Angular (2 de 3)"),
             new("eligibility", 10, "Elegibilidad confirmada"),
-            new("work-mode", 5, "Modalidad confirmada: Remote"),
+            new("work-mode", 5, "Modalidad confirmada: Remoto"),
             new("seniority", 5, "Seniority confirmada: Senior"),
             new("salary", 5, "Salario en USD que llega al mínimo"),
             new("recency", 5, "Publicada hace 0 días"),
         ]);
         score.Total.Should().Be(80);
+    }
+
+    [Theory]
+    [InlineData(WorkMode.Remote, Seniority.Mid, "Modalidad confirmada: Remoto", "Seniority confirmada: Semi senior")]
+    [InlineData(WorkMode.Hybrid, Seniority.Intern, "Modalidad confirmada: Híbrido", "Seniority confirmada: Práctica")]
+    [InlineData(WorkMode.Onsite, Seniority.Lead, "Modalidad confirmada: Presencial", "Seniority confirmada: Lead")]
+    public void JOB_006_factor_details_use_spanish_labels(WorkMode mode, Seniority seniority, string modeDetail, string seniorityDetail)
+    {
+        JobPosting posting = Posting() with { Mode = mode, Seniority = seniority };
+
+        Score score = Scoring.Calculate(posting, Profile(), EligibilityStatus.Confirmed, Now);
+
+        score.Factors.Single(f => f.Key == "work-mode").Detail.Should().Be(modeDetail);
+        score.Factors.Single(f => f.Key == "seniority").Detail.Should().Be(seniorityDetail);
     }
 
     [Fact]

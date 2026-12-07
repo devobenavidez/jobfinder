@@ -1,5 +1,8 @@
 using JobFinder.Modules.Tests.Profiles;
+using JobFinder.Persistence;
+using JobFinder.Sources;
 using JobFinder.Sources.Abstractions;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace JobFinder.Modules.Tests.Sources;
@@ -29,6 +32,19 @@ public sealed class RateLimitStoreTests(ProfilesApiFixture api) : IClassFixture<
             new SourceRateLimitState("remotive", start, 4, start.AddHours(2)),
             new SourceRateLimitState("jobicy", start, 1, null),
         ]);
+    }
+
+    [Fact]
+    public void SRC_013_database_store_wins_regardless_of_registration_order()
+    {
+        IConfiguration configuration = new ConfigurationBuilder().Build();
+        ServiceCollection sourcesFirst = new();
+        sourcesFirst.AddJobSources(configuration);
+        sourcesFirst.AddJobFinderPersistence("Host=127.0.0.1;Database=none");
+
+        sourcesFirst.Where(d => d.ServiceType == typeof(ISourceRateLimitStore))
+            .Should().ContainSingle("si queda el de memoria, un reinicio olvida el cupo")
+            .Which.ImplementationType!.Name.Should().Be("DatabaseSourceRateLimitStore");
     }
 }
 

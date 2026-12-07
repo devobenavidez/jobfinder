@@ -96,6 +96,76 @@ public sealed class SearchRunsEndpointsTests : IClassFixture<JobsApiFixture>
     }
 
     [Fact]
+    public async Task JOB_001_unknown_profile_or_run_is_not_found()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Guid unknown = Guid.CreateVersion7();
+
+        using HttpResponseMessage run = await _api.Client.RunAsync(unknown);
+        using HttpResponseMessage list = await _api.Client.GetAsync(new Uri($"/api/profiles/{unknown}/runs", UriKind.Relative), ct);
+        using HttpResponseMessage detail = await _api.Client.GetAsync(new Uri($"/api/runs/{unknown}", UriKind.Relative), ct);
+
+        run.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        list.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        detail.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await detail.ProblemAsync()).GetProperty("type").GetString().Should().Be("urn:selrole:problem:run-not-found");
+        _api.Sources.Should().OnlyContain(s => s.Calls == 0);
+    }
+
+    [Fact]
+    public async Task JOB_001_concurrent_runs_both_finish_and_share_the_call()
+    {
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["himalayas"] });
+        _api.Himalayas.Returns(Offer("himalayas", "cc1"));
+        _api.Himalayas.Delay = TimeSpan.FromMilliseconds(300);
+
+        HttpResponseMessage[] responses = await Task.WhenAll(_api.Client.RunAsync(profile.Id), _api.Client.RunAsync(profile.Id));
+
+        responses.Should().OnlyContain(r => r.StatusCode == HttpStatusCode.Created, "dos búsquedas a la vez no se pisan");
+        _api.Himalayas.Calls.Should().Be(1, "la segunda espera y reusa la respuesta fresca de la primera");
+        foreach (HttpResponseMessage response in responses)
+        {
+            response.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task JOB_001_previous_run_shows_postings_as_they_were()
+    {
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["himalayas"] });
+        _api.Himalayas.Returns(Offer("himalayas", "asw1"));
+        RunDetail first = await _api.Client.RunOkAsync(profile.Id);
+
+        _api.Clock.Advance(TimeSpan.FromHours(2));
+        _api.Himalayas.Returns(Offer("himalayas", "asw1", title: "Senior .NET Developer (reabierta)", company: "Acme Corp"));
+        await _api.Client.RunOkAsync(profile.Id);
+
+        RunDetail reopened = await _api.Client.GetOkAsync<RunDetail>($"/api/runs/{first.Run.Id}");
+        reopened.Results.Should().ContainSingle().Which.Postings.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new { Title = "Senior .NET Developer", Company = "Acme" }, "se ve como quedó, junto a su puntaje de entonces");
+    }
+
+    [Fact]
+    public async Task JOB_001_run_summary_counts_what_the_detail_shows()
+    {
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["getonbrd", "himalayas"] });
+        _api.GetOnBoard.Returns(Offer("getonbrd", "sum1", title: "Senior .NET Architect", company: "Globex"));
+        _api.Himalayas.Returns(Offer("himalayas", "sum2"));
+        RunDetail first = await _api.Client.RunOkAsync(profile.Id);
+        first.Results.Should().HaveCount(2);
+
+        _api.Clock.Advance(TimeSpan.FromHours(25));
+        _api.GetOnBoard.Returns();
+        await _api.Client.RunOkAsync(profile.Id); // retira lo de Get on Board
+
+        RunSummary listed = (await _api.Client.GetOkAsync<List<RunSummary>>($"/api/profiles/{profile.Id}/runs")).Single(r => r.Id == first.Run.Id);
+        RunDetail reopened = await _api.Client.GetOkAsync<RunDetail>($"/api/runs/{first.Run.Id}");
+        reopened.Results.Should().ContainSingle();
+        (listed.Total, listed.New).Should().Be((1, 1), "la lista cuenta lo mismo que se ve al abrirla");
+        (reopened.Run.Total, reopened.Run.New).Should().Be((1, 1));
+    }
+
+    [Fact]
     public async Task JOB_008_group_keeps_each_source_posting_and_link()
     {
         ProfileDetail profile = await CreateProfileAsync();
@@ -144,6 +214,38 @@ public sealed class SearchRunsEndpointsTests : IClassFixture<JobsApiFixture>
         _api.Clock.Advance(TimeSpan.FromHours(2));
         _api.Himalayas.Returns(Offer("himalayas", "r1"));
         (await _api.Client.RunOkAsync(profile.Id)).Results.Should().ContainSingle().Which.IsNew.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task JOB_009_retired_getonbrd_posting_that_returns_is_not_new()
+    {
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["getonbrd"] });
+        _api.GetOnBoard.Returns(Offer("getonbrd", "back1"));
+        RunDetail first = await _api.Client.RunOkAsync(profile.Id);
+        DateTimeOffset firstSeen = first.Results.Should().ContainSingle().Subject.FirstSeenAt;
+
+        _api.Clock.Advance(TimeSpan.FromHours(25));
+        _api.GetOnBoard.Returns();
+        (await _api.Client.RunOkAsync(profile.Id)).Results.Should().BeEmpty("se retiró por los términos de Get on Board");
+
+        _api.Clock.Advance(TimeSpan.FromHours(2));
+        _api.GetOnBoard.Returns(Offer("getonbrd", "back1"));
+        RunResultItem back = (await _api.Client.RunOkAsync(profile.Id)).Results.Should().ContainSingle().Subject;
+
+        back.IsNew.Should().BeFalse("lo que desaparece y vuelve no es nuevo, aunque se haya retirado");
+        back.FirstSeenAt.Should().Be(firstSeen);
+    }
+
+    [Fact]
+    public async Task JOB_009_equal_scores_keep_a_stable_order()
+    {
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["himalayas"] });
+        _api.Himalayas.Returns([.. Enumerable.Range(1, 6).Select(i => Offer("himalayas", $"tie{i}", company: $"Empresa {i}"))]);
+
+        RunDetail run = await _api.Client.RunOkAsync(profile.Id);
+
+        run.Results.Should().HaveCount(6).And.OnlyContain(r => r.Score == run.Results[0].Score);
+        run.Results.Select(r => r.GroupId).Should().BeInAscendingOrder("con el mismo puntaje y la misma fecha desempata el grupo");
     }
 
     [Fact]
@@ -236,6 +338,22 @@ public sealed class SearchRunsEndpointsTests : IClassFixture<JobsApiFixture>
         using IServiceScope scope = _api.Services.CreateScope();
         JobFinderDbContext db = scope.ServiceProvider.GetRequiredService<JobFinderDbContext>();
         (await db.JobPostings.AnyAsync(p => p.SourceId == "getonbrd" && p.ExternalId == "x1", TestContext.Current.CancellationToken)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task JOB_011_detail_hides_getonbrd_postings_unconfirmed_for_24h()
+    {
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["getonbrd", "himalayas"] });
+        _api.GetOnBoard.Returns(Offer("getonbrd", "hide1", title: "Senior .NET Architect", company: "Globex"));
+        _api.Himalayas.Returns(Offer("himalayas", "hide2"));
+        RunDetail run = await _api.Client.RunOkAsync(profile.Id);
+        run.Results.Should().HaveCount(2);
+
+        _api.Clock.Advance(TimeSpan.FromHours(24) + TimeSpan.FromMinutes(30)); // antes de la pasada de cada hora
+
+        RunDetail reopened = await _api.Client.GetOkAsync<RunDetail>($"/api/runs/{run.Run.Id}");
+        reopened.Results.Should().ContainSingle("Get on Board nunca se muestra con 24 h o más")
+            .Which.Postings.Should().ContainSingle().Which.SourceId.Should().Be("himalayas");
     }
 
     [Fact]

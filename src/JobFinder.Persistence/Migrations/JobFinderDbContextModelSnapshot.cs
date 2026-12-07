@@ -23,6 +23,27 @@ namespace JobFinder.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("JobFinder.Persistence.Jobs.PostingIdentity", b =>
+                {
+                    b.Property<string>("SourceId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("external_id");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.HasKey("SourceId", "ExternalId");
+
+                    b.ToTable("posting_identities", (string)null);
+                });
+
             modelBuilder.Entity("JobFinder.Persistence.Jobs.ProfileSeenGroup", b =>
                 {
                     b.Property<Guid>("ProfileId")
@@ -110,6 +131,13 @@ namespace JobFinder.Persistence.Migrations
                     b.Property<int>("Score")
                         .HasColumnType("integer")
                         .HasColumnName("score");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot")
+                        .HasDefaultValueSql("'{}'::jsonb");
 
                     b.HasKey("RunId", "GroupId");
 

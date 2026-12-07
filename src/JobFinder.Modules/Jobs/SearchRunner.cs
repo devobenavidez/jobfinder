@@ -15,13 +15,14 @@ namespace JobFinder.Modules.Jobs;
 /// nuevas para el perfil (JOB-009). Solo conoce <see cref="IJobSource"/> y su descriptor (ADR-002).
 /// </summary>
 internal sealed partial class SearchRunner(
-    JobFinderDbContext db, IEnumerable<IJobSource> sources, PostingRetirement retirement, TimeProvider clock, ILogger<SearchRunner> logger)
+    JobFinderDbContext db, IEnumerable<IJobSource> sources, PostingRetirement retirement, SearchRunGate gate, TimeProvider clock, ILogger<SearchRunner> logger)
 {
     private static JsonSerializerOptions Json => ProfileJson.Options;
 
-    /// <summary>Corre la búsqueda con la versión vigente; el perfil debe existir y estar activo.</summary>
+    /// <summary>Corre la búsqueda con la versión vigente; el perfil debe existir y estar activo. Una a la vez (<see cref="SearchRunGate"/>).</summary>
     public async Task<Guid> RunAsync(Guid profileId, int version, ProfileDefinition profile, CancellationToken cancellationToken)
     {
+        using IDisposable turn = await gate.EnterAsync(cancellationToken).ConfigureAwait(false);
         DateTimeOffset started = clock.GetUtcNow();
         await retirement.RunAsync(cancellationToken).ConfigureAwait(false);
 
@@ -46,7 +47,7 @@ internal sealed partial class SearchRunner(
         }
 
         List<(StoredPosting Stored, JobPosting Posting)> postings = await UpsertPostingsAsync(outcomes, cancellationToken).ConfigureAwait(false);
-        List<SearchRunResult> results = Evaluate(postings, profile, started);
+        List<SearchRunResult> results = Evaluate(postings, profile, started, selected.ToDictionary(s => s.Descriptor.Id, s => s.Descriptor, StringComparer.Ordinal));
         await MarkNewAsync(profileId, results, started, cancellationToken).ConfigureAwait(false);
 
         var run = new SearchRun
@@ -137,6 +138,12 @@ internal sealed partial class SearchRunner(
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false))
             .ToDictionary(p => (p.SourceId, p.ExternalId));
+        // La identidad sobrevive al retiro (JOB-009): lo retirado que vuelve cae en su grupo.
+        Dictionary<(string, string), PostingIdentity> identities = (await db.PostingIdentities
+                .Where(p => sourceIds.Contains(p.SourceId) && externalIds.Contains(p.ExternalId))
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false))
+            .ToDictionary(p => (p.SourceId, p.ExternalId));
 
         var keyed = incoming.Select(x => (x.Posting, x.ConfirmedAt,
             Url: JobGrouping.NormalizeUrl(x.Posting.ApplyUrl), Key: JobGrouping.CompanyTitleKey(x.Posting.Company, x.Posting.Title))).ToList();
@@ -144,6 +151,7 @@ internal sealed partial class SearchRunner(
         string[] keys = [.. keyed.Select(k => k.Key).Distinct()];
         List<StoredPosting> candidates = await db.JobPostings.AsNoTracking()
             .Where(p => urls.Contains(p.NormalizedApplyUrl) || keys.Contains(p.CompanyTitleKey))
+            .OrderBy(p => p.GroupId) // si varios coinciden, gana siempre el mismo
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -165,14 +173,22 @@ internal sealed partial class SearchRunner(
             else
             {
                 // Dentro de una misma fuente manda el id externo: solo se agrupa con otras fuentes.
-                StoredPosting? match = candidates.FirstOrDefault(c => c.SourceId != posting.SourceId
-                    && JobGrouping.SameOffer(c.NormalizedApplyUrl, c.CompanyTitleKey, c.PublishedAt, url, key, posting.PublishedAt));
+                Guid groupId = identities.TryGetValue((posting.SourceId, posting.ExternalId), out PostingIdentity? identity)
+                    ? identity.GroupId
+                    : candidates.FirstOrDefault(c => c.SourceId != posting.SourceId
+                        && JobGrouping.SameOffer(c.NormalizedApplyUrl, c.CompanyTitleKey, c.PublishedAt, url, key, posting.PublishedAt))?.GroupId
+                      ?? Guid.CreateVersion7(confirmedAt);
+                if (identity is null)
+                {
+                    db.PostingIdentities.Add(new PostingIdentity { SourceId = posting.SourceId, ExternalId = posting.ExternalId, GroupId = groupId });
+                }
+
                 stored = new StoredPosting
                 {
                     Id = Guid.CreateVersion7(confirmedAt),
                     SourceId = posting.SourceId,
                     ExternalId = posting.ExternalId,
-                    GroupId = match?.GroupId ?? Guid.CreateVersion7(confirmedAt),
+                    GroupId = groupId,
                     NormalizedApplyUrl = url,
                     CompanyTitleKey = key,
                     PublishedAt = posting.PublishedAt,
@@ -192,11 +208,13 @@ internal sealed partial class SearchRunner(
 
     /// <summary>
     /// Elegibilidad, filtros y puntaje por oferta; por grupo, las que pasan, la de mejor puntaje
-    /// primero (JOB-002…JOB-008).
+    /// primero (JOB-002…JOB-008). Guarda la foto de cada enlace de fuentes sin <c>MaxAge</c>: la
+    /// ejecución se ve como quedó (JOB-001); lo de Get on Board no se guarda aparte (JOB-011).
     /// </summary>
-    private static List<SearchRunResult> Evaluate(List<(StoredPosting Stored, JobPosting Posting)> postings, ProfileDefinition profile, DateTimeOffset now)
+    private static List<SearchRunResult> Evaluate(
+        List<(StoredPosting Stored, JobPosting Posting)> postings, ProfileDefinition profile, DateTimeOffset now, Dictionary<string, SourceDescriptor> descriptors)
     {
-        var passing = new List<(StoredPosting Stored, Score Score, bool Confirmed)>();
+        var passing = new List<(StoredPosting Stored, JobPosting Posting, Score Score, bool Confirmed)>();
         foreach ((StoredPosting stored, JobPosting posting) in postings)
         {
             EligibilityStatus eligibility = Eligibility.Evaluate(posting, profile.ResidenceCountry, profile.AcceptedRegions);
@@ -205,7 +223,7 @@ internal sealed partial class SearchRunner(
                 continue;
             }
 
-            passing.Add((stored, Scoring.Calculate(posting, profile, eligibility, now), eligibility == EligibilityStatus.Confirmed));
+            passing.Add((stored, posting, Scoring.Calculate(posting, profile, eligibility, now), eligibility == EligibilityStatus.Confirmed));
         }
 
         return [.. passing
@@ -221,6 +239,9 @@ internal sealed partial class SearchRunner(
                 {
                     GroupId = group.Key,
                     PostingIds = [.. ordered.Select(p => p.Stored.Id)],
+                    Snapshot = RunReads.SerializeSnapshot(ordered
+                        .Where(p => descriptors.TryGetValue(p.Stored.SourceId, out SourceDescriptor? d) && d.Cache.MaxAge is null)
+                        .ToDictionary(p => p.Stored.Id, p => RunReads.Link(p.Posting, descriptors[p.Stored.SourceId].DisplayName))),
                     Score = ordered[0].Score.Total,
                     Factors = JsonSerializer.Serialize(ordered[0].Score.Factors, Json),
                     EligibilityConfirmed = ordered.Any(p => p.Confirmed),

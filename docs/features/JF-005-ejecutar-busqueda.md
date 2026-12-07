@@ -278,6 +278,25 @@ usuario); los resultados de ejecuciones anteriores pierden ese enlace.
   - JOB-005 deja pasar títulos genéricos (“developer”) sin .NET ni C#.
 - Falta / retomar en: decidir los ajustes; luego `/odd-verify JF-005`.
 
+### 2026-12-07 (correcciones de `/odd-verify`)
+- Hecho:
+  - el bloqueante (JOB-009 con el retiro de Get on Board), las 4 advertencias y las 4 sugerencias
+    de la revisión independiente;
+  - los 4 ajustes visuales.
+  - Detalle en *Enmiendas*, entrada "Correcciones de la verificación independiente".
+- Migración `AddPostingIdentitiesAndRunSnapshots`:
+  - crea `posting_identities`, agrega `search_run_results.snapshot` (jsonb, `'{}'` por defecto) y
+    copia los grupos existentes;
+  - no borra ni transforma nada;
+  - no está aplicada a la base local.
+- Tests: los 11 nuevos de .NET fallaron primero y ahora pasan (94 en `Modules.Tests`).
+  `JOB_001_unknown_profile_or_run_is_not_found` y `JOB_009_equal_scores_keep_a_stable_order`
+  pasaron de entrada: los 404 ya estaban, y hoy el orden coincide por inserción. Web: 2 specs nuevos
+  que también fallaron primero.
+- verify: `pwsh scripts/verify.ps1` → exit 0.
+- Falta / retomar en: aplicar la migración a la base local (con el visto bueno del usuario); luego
+  `/odd-verify JF-005`.
+
 ---
 
 ## 4. Enmiendas
@@ -321,6 +340,42 @@ usuario); los resultados de ejecuciones anteriores pierden ese enlace.
 - **El fixture de la API de búsquedas quita el servicio de retiro de cada hora:** con el reloj falso
   compartido corría entre tests y ocultaba si el retiro ocurre al buscar.
   `JOB_011_removal_runs_at_startup` crea su propia instancia.
+
+### 2026-12-07 — Correcciones de la verificación independiente (sección 2)
+- **Identidad que sobrevive al retiro (JOB-009):** tabla `posting_identities`
+  `(source_id, external_id) → group_id`, sin contenido de la oferta. JOB-011 no la borra, así lo de
+  Get on Board que se retira y vuelve cae en su grupo y no sale "Nueva". La migración copia el grupo
+  de las ofertas ya guardadas.
+- **Foto de cada ejecución (JOB-001, "como quedaron"):** `search_run_results.snapshot` guarda el
+  enlace de cada oferta tal como quedó, **solo de fuentes sin `MaxAge`**. Lo de Get on Board no se
+  guarda aparte: se lee vivo y nunca con 24 h o más sin confirmar (JOB-011), aunque el retiro de cada
+  hora no haya corrido.
+- **Totales de la lista = lo que se ve:** total y nuevas cuentan solo los resultados con algún
+  enlace visible.
+- **Una búsqueda a la vez:** `SearchRunGate` serializa las búsquedas del proceso; la segunda reusa
+  la respuesta fresca de la primera y no gasta cupo.
+- **Orden determinista:** empates de puntaje y fecha se desempatan por grupo; si varios grupos
+  coinciden al agrupar, gana el de menor id.
+- **Consulta canónica:** palabras clave y términos de título van sin repetir y en orden ordinal en
+  la consulta y su hash; reordenarlos en el perfil no gasta otra llamada.
+- **Registro del limitador:** `AddJobFinderPersistence` reemplaza el almacén en memoria, se registre
+  antes o después de `AddJobSources`.
+- **Textos:** factores de modalidad y seniority en español; regiones con su nombre en español; una
+  lista de más de 6 países se corta en cinco y "y N países más"; el subtítulo del segundo enlace no
+  aparece por diferencias de mayúsculas.
+- **Tests nuevos:**
+  - `JOB_009_retired_getonbrd_posting_that_returns_is_not_new`;
+  - `JOB_009_equal_scores_keep_a_stable_order`;
+  - `JOB_011_detail_hides_getonbrd_postings_unconfirmed_for_24h`;
+  - `JOB_001_unknown_profile_or_run_is_not_found`;
+  - `JOB_001_concurrent_runs_both_finish_and_share_the_call`;
+  - `JOB_001_previous_run_shows_postings_as_they_were`;
+  - `JOB_001_run_summary_counts_what_the_detail_shows`;
+  - `JOB_006_factor_details_use_spanish_labels`;
+  - `JOB_010_query_ignores_term_order`, `JOB_010_query_hash_changes_with_terms`;
+  - `SRC_013_database_store_wins_regardless_of_registration_order`;
+  - Web: `JOB_008_place_shows_regions_in_spanish_and_short_country_lists`,
+    `JOB_008_alternate_link_subtitle_ignores_case`.
 
 ---
 

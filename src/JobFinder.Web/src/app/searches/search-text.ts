@@ -1,5 +1,6 @@
 import { PostingLink } from '@api/models/posting-link';
 import { SourceRunStatus } from '@api/models/source-run-status';
+import { REGIONS } from '../profiles/profile-catalogs';
 
 const MODES: Record<string, string> = {
   Remote: 'Remoto',
@@ -12,9 +13,31 @@ export function modeLabel(mode: string): string {
   return MODES[mode] ?? mode;
 }
 
+const MAX_COUNTRIES = 6;
+
+/**
+ * Regiones con su nombre en español y luego países; una lista larga (Himalayas expande LATAM en
+ * decenas de códigos) se corta en cinco y el conteo del resto.
+ */
 export function placeLabel(posting: PostingLink): string {
-  const places = [...posting.countries, ...posting.regions];
+  const regions = posting.regions.map((r) => REGIONS.find((x) => x.value === r)?.label ?? r);
+  const countries =
+    posting.countries.length > MAX_COUNTRIES
+      ? [
+          `${posting.countries.slice(0, MAX_COUNTRIES - 1).join(', ')} y ${posting.countries.length - (MAX_COUNTRIES - 1)} países más`,
+        ]
+      : posting.countries;
+  const places = [...regions, ...countries];
   return places.length > 0 ? places.join(', ') : 'Ubicación no indicada';
+}
+
+const normalized = (text: string) => text.trim().toLocaleLowerCase('es');
+
+/** Misma oferta a la vista (título y empresa sin importar mayúsculas): el enlace no repite subtítulo. */
+export function sameOffer(a: PostingLink, b: PostingLink): boolean {
+  return (
+    normalized(a.title) === normalized(b.title) && normalized(a.company) === normalized(b.company)
+  );
 }
 
 /** "3 h", "25 min", "2 días": cuánto antes de `reference` se obtuvieron los datos. */

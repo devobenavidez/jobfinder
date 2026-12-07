@@ -19,6 +19,8 @@ public sealed class JobFinderDbContext(DbContextOptions<JobFinderDbContext> opti
 
     public DbSet<StoredPosting> JobPostings => Set<StoredPosting>();
 
+    public DbSet<PostingIdentity> PostingIdentities => Set<PostingIdentity>();
+
     public DbSet<SourceResponse> SourceResponses => Set<SourceResponse>();
 
     public DbSet<SearchRun> SearchRuns => Set<SearchRun>();

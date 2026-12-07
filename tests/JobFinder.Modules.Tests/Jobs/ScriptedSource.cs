@@ -11,9 +11,14 @@ public sealed class ScriptedSource(string id, CachePolicy cache) : IJobSource
     public SourceDescriptor Descriptor { get; } = new(
         id, $"Fuente {id}", SourceCapabilities.Keyword, new RateLimitPolicy(1000, TimeSpan.FromHours(1)), null, null, cache);
 
-    public int Calls { get; private set; }
+    private int _calls;
 
-    public List<SourceQuery> Queries { get; } = [];
+    public int Calls => _calls;
+
+    public System.Collections.Concurrent.ConcurrentQueue<SourceQuery> Queries { get; } = new();
+
+    /// <summary>Demora de cada llamada: deja que dos búsquedas se pisen.</summary>
+    public TimeSpan Delay { get; set; }
 
     public void Returns(params JobPosting[] postings) => _respond = _ => postings;
 
@@ -23,16 +28,19 @@ public sealed class ScriptedSource(string id, CachePolicy cache) : IJobSource
 
     public void Reset()
     {
-        Calls = 0;
+        _calls = 0;
         Queries.Clear();
+        Delay = TimeSpan.Zero;
         _respond = _ => [];
     }
 
     public async IAsyncEnumerable<JobPosting> SearchAsync(SourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        Calls++;
-        Queries.Add(query);
+        Interlocked.Increment(ref _calls);
+        Queries.Enqueue(query);
         IReadOnlyList<JobPosting> postings = _respond(query);
+        // Demora real (no del reloj falso): el reloj de la API no avanza solo.
+        await Task.Delay(Delay, cancellationToken);
         await Task.Yield();
         foreach (JobPosting posting in postings)
         {

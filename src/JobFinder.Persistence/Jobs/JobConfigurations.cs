@@ -29,6 +29,18 @@ internal sealed class StoredPostingConfiguration : IEntityTypeConfiguration<Stor
     }
 }
 
+internal sealed class PostingIdentityConfiguration : IEntityTypeConfiguration<PostingIdentity>
+{
+    public void Configure(EntityTypeBuilder<PostingIdentity> builder)
+    {
+        builder.ToTable("posting_identities");
+        builder.HasKey(p => new { p.SourceId, p.ExternalId });
+        builder.Property(p => p.SourceId).HasColumnName("source_id").HasMaxLength(100);
+        builder.Property(p => p.ExternalId).HasColumnName("external_id").HasMaxLength(500);
+        builder.Property(p => p.GroupId).HasColumnName("group_id");
+    }
+}
+
 internal sealed class SourceResponseConfiguration : IEntityTypeConfiguration<SourceResponse>
 {
     public void Configure(EntityTypeBuilder<SourceResponse> builder)
@@ -73,6 +85,7 @@ internal sealed class SearchRunResultConfiguration : IEntityTypeConfiguration<Se
         builder.Property(r => r.RunId).HasColumnName("run_id");
         builder.Property(r => r.GroupId).HasColumnName("group_id");
         builder.Property(r => r.PostingIds).HasColumnName("posting_ids");
+        builder.Property(r => r.Snapshot).HasColumnName("snapshot").HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
         builder.Property(r => r.Score).HasColumnName("score");
         builder.Property(r => r.Factors).HasColumnName("factors").HasColumnType("jsonb").IsRequired();
         builder.Property(r => r.EligibilityConfirmed).HasColumnName("eligibility_confirmed");
