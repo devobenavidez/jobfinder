@@ -1,0 +1,222 @@
+<mat-stepper
+  [linear]="false"
+  [selectedIndex]="stepIndex()"
+  (selectionChange)="onStep($event)"
+  [formGroup]="form"
+  aria-label="Pasos del perfil"
+  labelPosition="bottom"
+>
+  <!-- Íconos propios: los de Material usan la fuente Material Icons, que la app no carga. -->
+  <ng-template matStepperIcon="edit" let-index="index">{{ index + 1 }}</ng-template>
+  <ng-template matStepperIcon="done" let-index="index">{{ index + 1 }}</ng-template>
+
+  <mat-step label="Básico" formGroupName="basics">
+    <div class="flex flex-col gap-2 pt-4">
+      <mat-form-field>
+        <mat-label>Nombre del perfil</mat-label>
+        <input matInput formControlName="name" maxlength="100" required />
+        <mat-hint
+          >Por ejemplo ".NET backend remoto". No puede repetirse entre tus perfiles
+          activos.</mat-hint
+        >
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>CV asociado (etiqueta)</mat-label>
+        <input matInput formControlName="cvLabel" maxlength="100" />
+        <mat-hint
+          >Solo un nombre, por ejemplo "CV-2026-dotnet-v3". Selrole no guarda el archivo.</mat-hint
+        >
+      </mat-form-field>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <button mat-flat-button matStepperNext type="button">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <mat-step label="Búsqueda" formGroupName="search">
+    <div class="flex flex-col gap-2 pt-4">
+      <mat-form-field>
+        <mat-label>Palabras clave</mat-label>
+        <input matInput formControlName="keywords" />
+        <mat-hint>Separadas por coma: .net, angular, azure</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Términos que deben ir en el título</mat-label>
+        <input matInput formControlName="titleTerms" />
+        <mat-hint
+          >Separados por coma: Senior, Architect. Hace falta esto o una palabra clave.</mat-hint
+        >
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Palabras a excluir</mat-label>
+        <input matInput formControlName="excludedTerms" />
+        <mat-hint>Separadas por coma: php, presencial</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Idiomas de la oferta</mat-label>
+        <mat-select formControlName="languages" multiple>
+          @for (language of languages; track language.value) {
+            <mat-option [value]="language.value">{{ language.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Vacío = cualquiera</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Publicadas en los últimos N días</mat-label>
+        <input matInput type="number" min="1" formControlName="publishedWithinDays" />
+        <mat-hint>Vacío = cualquier fecha</mat-hint>
+      </mat-form-field>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <mat-step label="Ubicación" formGroupName="location">
+    <div class="flex flex-col gap-2 pt-4">
+      <mat-form-field>
+        <mat-label>País de residencia</mat-label>
+        <mat-select formControlName="residenceCountry" required>
+          @for (country of countries; track country.code) {
+            <mat-option [value]="country.code">{{ country.name }} ({{ country.code }})</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Sirve para saber si una oferta te admite.</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Regiones aceptadas</mat-label>
+        <mat-select formControlName="acceptedRegions" multiple>
+          @for (region of regions; track region.value) {
+            <mat-option [value]="region.value">{{ region.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Vacío = no filtra</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Modalidad</mat-label>
+        <mat-select formControlName="workModes" multiple>
+          @for (mode of workModes; track mode.value) {
+            <mat-option [value]="mode.value">{{ mode.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Vacío = cualquiera</mat-hint>
+      </mat-form-field>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <mat-step label="Nivel y salario" formGroupName="level">
+    <div class="flex flex-col gap-2 pt-4">
+      <mat-form-field>
+        <mat-label>Seniority</mat-label>
+        <mat-select formControlName="seniorities" multiple>
+          @for (seniority of seniorities; track seniority.value) {
+            <mat-option [value]="seniority.value">{{ seniority.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Vacío = cualquiera</mat-hint>
+      </mat-form-field>
+      <mat-checkbox formControlName="hasMinSalary">Exigir un salario mínimo</mat-checkbox>
+      @if (form.controls.level.controls.hasMinSalary.value) {
+        <div class="flex flex-wrap gap-2">
+          <mat-form-field class="w-40">
+            <mat-label>Monto</mat-label>
+            <input matInput type="number" min="1" formControlName="minAmount" />
+          </mat-form-field>
+          <mat-form-field class="w-36">
+            <mat-label>Moneda</mat-label>
+            <input matInput formControlName="currency" maxlength="3" />
+            <mat-hint>USD, EUR, COP…</mat-hint>
+          </mat-form-field>
+          <mat-form-field class="w-40">
+            <mat-label>Periodo</mat-label>
+            <mat-select formControlName="period">
+              @for (period of periods; track period.value) {
+                <mat-option [value]="period.value">{{ period.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      }
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <mat-step label="Fuentes" formGroupName="tracking">
+    <div class="flex flex-col gap-2 pt-4">
+      <mat-form-field>
+        <mat-label>Fuentes a consultar</mat-label>
+        <mat-select formControlName="sources" multiple>
+          @for (source of sources(); track source.id) {
+            <mat-option [value]="source.id">{{ source.displayName }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Vacío = todas</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Días sin cambios para marcar "sin respuesta"</mat-label>
+        <input matInput type="number" min="1" formControlName="staleAfterDays" required />
+      </mat-form-field>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button">Siguiente</button>
+    </div>
+  </mat-step>
+
+  <mat-step label="Resumen">
+    <section class="flex flex-col gap-4 pt-4" data-testid="wizard-summary">
+      <app-profile-view [definition]="preview()" [sources]="sources()" />
+
+      @if (attempted() && problems().length > 0) {
+        <div
+          data-testid="wizard-problems"
+          role="alert"
+          class="rounded-md bg-error/10 p-3 text-error"
+        >
+          <p class="font-semibold">Falta completar:</p>
+          <ul class="list-disc pl-5">
+            @for (problem of problems(); track problem) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (apiErrors().length > 0) {
+        <div
+          data-testid="wizard-api-errors"
+          role="alert"
+          class="rounded-md bg-error/10 p-3 text-error"
+        >
+          <p class="font-semibold">La API rechazó el perfil:</p>
+          <ul class="list-disc pl-5">
+            @for (error of apiErrors(); track error) {
+              <li>{{ error }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="flex justify-end gap-2">
+        <button mat-button matStepperPrevious type="button">Atrás</button>
+        <button
+          mat-flat-button
+          type="button"
+          data-testid="wizard-save"
+          [disabled]="saving()"
+          (click)="submit()"
+        >
+          {{ submitLabel() }}
+        </button>
+      </div>
+    </section>
+  </mat-step>
+</mat-stepper>

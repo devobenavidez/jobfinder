@@ -205,6 +205,63 @@ cálculo de cambios; Vitest para store y wizard.
   `PRF_006_duplicate_prefills_current_version_and_creates_version_1`,
   `PRF_008_wizard_opens_prefilled_on_summary`, `PRF_001_wizard_shows_missing_required_fields`.
 
+### 2026-12-06 — Sesión 2: frontend
+- Hecho:
+  - Alias en `tsconfig.json`: `@api/*` (cliente generado) y `@shared/*` (lo pedía la fila del
+    backlog). Pendiente reflejarlo en `docs/architecture.md` §6 al cerrar (este skill solo escribe el
+    documento de la feature).
+  - Shell: la tarjeta de salud pasa a `home/home.page.ts` (sus tests se movieron sin cambios de
+    comportamiento a `home.page.spec.ts`); el encabezado suma Inicio y Perfiles; rutas lazy con
+    `withComponentInputBinding`.
+  - `profiles/`: `profile-catalogs.ts` (249 países ISO con nombre en español vía `Intl.DisplayNames`,
+    regiones, idiomas, modalidad, seniority, periodos y etiquetas de campos), `profile-form.ts`
+    (formulario tipado por paso, conversión formulario ↔ `ProfileDefinition`, problemas por paso),
+    `profiles.store.ts` (SignalStore sobre el cliente generado; errores de la API por campo y
+    generales), `profile-wizard.ts/.html` (`mat-stepper` de 6 pasos, no lineal; acepta definición
+    inicial y abrir en el resumen; valida antes de emitir `save`), `profile-view.ts` (definición en
+    solo lectura), páginas de lista, detalle con historial y editor (nuevo / editar / duplicar con
+    `?from=<id>`, que agrega " (copia)" al nombre).
+- Decisiones de implementación: palabras clave, títulos y exclusiones se escriben separadas por coma;
+  editar sin cambios navega al detalle igual (la API no crea versión); la lista de países del front
+  duplica `CountryCodes` (si quedara atrás, la API rechaza con el campo y el motivo).
+- Tests (Vitest, 21 en total, todos pasan):
+  - test-first con RED visto: `PRF_008_wizard_opens_prefilled_on_summary`,
+    `PRF_001_wizard_shows_missing_required_fields`, `saves the prefilled definition from the summary`,
+    `shows the API field errors in the summary`, `opens on the first step by default`,
+    `PRF_006_duplicate_prefills_current_version_and_creates_version_1`,
+    `edits the current version with an update`, `starts a new profile empty`,
+    `PRF_007_shows_versions_newest_first_with_changed_fields`, `PRF_005_lists_active_profiles_and_archives_one`.
+  - escritos después del código (sin RED previo): `ProfilesStore` — `PRF_008_keeps_api_field_errors_for_the_wizard`,
+    `PRF_005_reports_name_conflict_when_unarchiving`, `PRF_005_reloads_with_archived_when_asked`.
+  - movidos sin cambios: los 3 de salud (`home.page.spec.ts`); `app.spec.ts` ahora prueba marca,
+    enlace a Perfiles y botón de modo.
+- verify: `pwsh scripts/verify.ps1` → exit 0
+- Falta / retomar en: no se probó en un navegador real (solo jsdom); conviene una revisión visual
+  del wizard en claro y oscuro antes de `/odd-verify JF-004`. → hecha, ver la entrada siguiente.
+
+### 2026-12-06 — Revisión visual en navegador
+- Hecho: API + `ng serve` en local, Chrome a 1280 px, recorrido de inicio, lista, detalle con
+  versiones, wizard completo (crear un perfil a mano), editar y duplicar, en claro y oscuro. Se
+  crearon tres perfiles "(prueba)" en la base local (con permiso del usuario). Capturas publicadas en
+  un artefacto privado: https://claude.ai/artifact/5BCsQwncChqsLsJkeFpYpE
+- Encontrado y corregido:
+  - **Error:** el resumen del wizard dejaba de actualizarse al escribir (mostraba "Arq"). Causa:
+    `toSignal(merge(valueChanges, statusChanges))` termina en `"INVALID"` igual que antes, y su
+    `computed` interno no notifica. Ahora un contador (`scan`) sube con cada emisión. Test de
+    regresión `updates the summary while the user types` (RED visto renderizando entre teclas).
+  - Fechas en inglés: `LOCALE_ID` `es` con `registerLocaleData` en `app.config.ts`.
+  - Stepper: etiquetas cortadas y el ícono de "editado" mostraba "cre" (la app no carga la fuente
+    Material Icons): `labelPosition="bottom"`, etiquetas "Ubicación" y "Fuentes", íconos propios
+    `matStepperIcon` con el número.
+  - Contraste en oscuro: botones de texto y con borde usan `--selrole-primary` (`mat.button-overrides`)
+    en lugar del relleno; el enlace activo usa `text-fg`.
+  - Campos con relleno grises en oscuro: `surface-variant` → `--selrole-surface-muted`.
+  - Pista de moneda partida: campo más ancho.
+- Tests: 22 de Vitest — pasan.
+- verify: `pwsh scripts/verify.ps1` → exit 0
+- Falta / retomar en: `/odd-verify JF-004`. Al cerrar, reflejar en `docs/architecture.md` §6 los alias
+  `@api/*` y `@shared/*`, el locale `es` y que la app no carga Material Icons (íconos propios).
+
 ---
 
 ## 4. Enmiendas

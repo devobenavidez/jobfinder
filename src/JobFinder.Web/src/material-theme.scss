@@ -56,8 +56,21 @@ html {
       surface-container: var(--selrole-surface-muted),
       surface-container-high: var(--selrole-surface-muted),
       surface-container-highest: var(--selrole-surface-muted),
+      // Fondo de los campos con relleno (mat-form-field) y de los pasos inactivos del stepper.
+      surface-variant: var(--selrole-surface-muted),
       outline: var(--selrole-text-muted),
       outline-variant: var(--selrole-border),
+    )
+  );
+}
+
+// Botones de texto y con borde: su etiqueta es texto sobre el fondo, no sobre el relleno; usan el
+// primario de texto (en oscuro #3B82F6, contraste AA) y no el de relleno (*-solid).
+html {
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--selrole-primary),
+      outlined-label-text-color: var(--selrole-primary),
     )
   );
 }

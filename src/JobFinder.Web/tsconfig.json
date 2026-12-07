@@ -13,7 +13,11 @@
     "importHelpers": true,
     "target": "ES2022",
     "module": "preserve",
-    "strict": true
+    "strict": true,
+    "paths": {
+      "@api/*": ["./src/app/api/generated/*"],
+      "@shared/*": ["./src/app/shared/*"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
