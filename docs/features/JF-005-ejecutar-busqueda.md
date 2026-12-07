@@ -4,7 +4,7 @@
   caché), toca los términos de una fuente (Get on Board: caché < 24 h y retiro en 24 h, T&C §7.1)
   y cambia el contrato de fuentes (ADR-007: persistir el limitador, política de caché en el
   descriptor); varias sesiones en backend, persistencia y frontend.
-- **Estado:** En construcción
+- **Estado:** Cerrado
 - **Fecha:** 2026-12-07
 - **Módulos:** Jobs | Sources | Profiles | Web
 - **ADRs:** ADR-007 (contrato de fuentes) · ADR-009 (política de caché en el descriptor y limitador persistente)
@@ -465,5 +465,81 @@ usuario); los resultados de ejecuciones anteriores pierden ese enlace.
 
 ## 5. Cierre
 - **Implementado:**
-- **Verificado:**
+  - Contrato de fuentes (ADR-009): `CachePolicy(FreshFor, MaxAge)` en cada descriptor, igual a la
+    tabla "Caché" de `docs/sources.md`; limitador persistente por `ISourceRateLimitStore` en
+    Postgres (`source_rate_limits`), que no deja salir una llamada si no puede guardar su estado.
+  - Búsqueda (`Jobs`): elegibilidad por país y región (tabla país → regiones), filtros
+    "lo que choca se descarta, lo desconocido se queda", puntaje explicable de 0 a 100 en español,
+    agrupación entre fuentes con un enlace por fuente, "nuevas" por perfil, caché por consulta con
+    respaldo marcado con su antigüedad, y una búsqueda a la vez.
+  - Retiro por términos (JOB-011): al arrancar, cada hora y al buscar, para toda fuente con
+    `MaxAge` y para fuentes que ya no están registradas (24 h como máximo). Lo vencido se oculta
+    también al leer, y se vacía la explicación del puntaje que salió de una oferta retirada.
+  - Identidad de oferta como sha256 de `fuente|id` (`posting_identities`): lo retirado que vuelve
+    no sale "Nueva", y no se guarda contenido de Get on Board.
+  - Foto de cada ejecución (`search_run_results.snapshot`) para fuentes sin `MaxAge`: las
+    ejecuciones anteriores se ven como quedaron.
+  - API: `POST`/`GET /api/profiles/{id}/runs` y `GET /api/runs/{runId}`, con ProblemDetails
+    (`profile-archived`, `run-not-found`).
+  - Web: botón "Buscar" y "Últimos resultados" en el perfil; página de resultados con el estado de
+    cada fuente, tarjetas con puntaje explicado, insignias, enlace "Aplicar en <fuente> ↗" por
+    fuente, orden, "Solo nuevas" y ejecuciones anteriores.
+  - Migraciones `AddSourceRateLimits`, `AddSearchRuns` y `AddPostingIdentitiesAndRunSnapshots`;
+    ninguna destructiva, las tres aplicadas a la base local.
+  - Revisión visual con una búsqueda real (4 fuentes, una llamada a cada una) y cuatro pasadas de
+    revisión independiente; sus correcciones están en *Enmiendas*.
+- **Verificado:** `pwsh scripts/verify.ps1` → exit 0 (2026-12-07, después del último cambio: 319
+  tests .NET, 38 web; el commit `0c05479` lleva ese mismo árbol). Todos los tests siguientes pasan:
+  - JOB-001 — `JOB_001_run_uses_current_version_and_records_source_status`,
+    `JOB_001_archived_profile_cannot_run`, `JOB_001_runs_only_profile_sources_or_all`,
+    `JOB_001_lists_previous_runs_and_opens_one`, `JOB_001_unknown_profile_or_run_is_not_found`,
+    `JOB_001_concurrent_runs_both_finish_and_share_the_call`,
+    `JOB_001_previous_run_shows_postings_as_they_were`,
+    `JOB_001_run_summary_counts_what_the_detail_shows`, `JOB_001_search_button_runs_and_opens_results`,
+    `JOB_001_archived_profile_has_no_search_button`.
+  - JOB-002 — `JOB_002_eligible_by_country_region_or_worldwide`,
+    `JOB_002_named_places_without_user_are_not_eligible`, `JOB_002_region_membership_uses_known_country_codes`.
+  - JOB-003 — `JOB_003_accepted_regions_restrict`, `JOB_003_worldwide_only_when_accepted`.
+  - JOB-004 — `JOB_004_unknown_location_is_kept_unconfirmed`, `JOB_004_shows_unconfirmed_badge`.
+  - JOB-005 — `JOB_005_requires_a_keyword_or_title_term`, `JOB_005_excluded_terms_discard`,
+    `JOB_005_stated_mismatch_discards_unknown_keeps`, `JOB_005_salary_compares_same_currency_by_year`,
+    `JOB_005_language_does_not_filter`.
+  - JOB-006 — `JOB_006_score_explains_every_point`, `JOB_006_unconfirmed_and_unknown_add_nothing`,
+    `JOB_006_whole_word_accent_insensitive_match`, `JOB_006_missing_title_terms_moves_weight_to_keywords`,
+    `JOB_006_score_is_deterministic`, `JOB_006_factor_details_use_spanish_labels`,
+    `JOB_006_shows_score_breakdown`.
+  - JOB-007 — `JOB_007_groups_by_normalized_apply_url`,
+    `JOB_007_groups_by_company_and_title_within_14_days`, `JOB_007_different_titles_stay_separate`.
+  - JOB-008 — `JOB_008_group_keeps_each_source_posting_and_link`, `JOB_008_card_links_each_source_by_name`,
+    `JOB_008_place_shows_regions_in_spanish_and_short_country_lists`,
+    `JOB_008_alternate_link_subtitle_ignores_case`.
+  - JOB-009 — `JOB_009_new_only_when_group_unseen_for_profile`, `JOB_009_reappearing_posting_is_not_new`,
+    `JOB_009_retired_getonbrd_posting_that_returns_is_not_new`, `JOB_009_equal_scores_order_by_group`,
+    `JOB_009_equal_scores_newer_first_seen_goes_first`, `JOB_009_filters_only_new`,
+    `JOB_009_sorts_by_first_seen`.
+  - JOB-010 — `JOB_010_fresh_cache_skips_the_call`,
+    `JOB_010_limited_or_failed_source_uses_saved_response_with_age`,
+    `JOB_010_without_saved_response_source_has_no_data`, `JOB_010_query_ignores_term_order`,
+    `JOB_010_query_hash_changes_with_terms`, `JOB_010_shows_source_status`.
+  - JOB-011 — `JOB_011_getonbrd_response_older_than_24h_is_not_used`,
+    `JOB_011_unconfirmed_getonbrd_postings_are_removed_after_24h`, `JOB_011_removal_runs_at_startup`,
+    `JOB_011_detail_hides_getonbrd_postings_unconfirmed_for_24h`,
+    `JOB_011_detail_hides_explanation_of_expired_getonbrd_before_removal`,
+    `JOB_011_removal_clears_explanations_taken_from_getonbrd`, `JOB_011_identities_keep_no_posting_content`,
+    `JOB_011_hourly_removal_waits_for_a_running_search`, `JOB_011_unknown_source_is_treated_as_the_strictest`,
+    `JOB_011_unknown_source_is_hidden_when_read`, `JOB_011_unknown_source_max_age_has_a_fixed_floor`,
+    `JOB_011_retired_explanation_says_why`.
+  - SRC-013 — `SRC_013_rate_limit_survives_restart`, `SRC_013_block_from_429_survives_restart`,
+    `SRC_013_call_does_not_go_out_when_state_cannot_be_saved`,
+    `SRC_013_sources_are_not_called_until_state_loads`, `SRC_013_api_keeps_rate_limit_state_in_the_database`,
+    `SRC_013_database_store_wins_regardless_of_registration_order`.
+  - SRC-014 — `SRC_014_every_source_declares_cache_policy`, `SRC_014_cache_policy_matches_catalog`.
+  - Los 10 criterios de aceptación tienen test, y la búsqueda real de la revisión visual los mostró.
 - **Pendiente:**
+  - TD-010 — anotar en ADR-009 que la clave de identidad es seudónima (hash de un id que se puede
+    adivinar) y por qué se acepta.
+  - TD-011 — "Mientras corre se muestra el progreso": hoy solo el botón dice "Buscando…"; falta el
+    progreso por fuente.
+  - TD-012 — decidir si un término de título genérico ("developer") basta para pasar JOB-005: en la
+    búsqueda real entraron ofertas sin .NET ni C# al final de la lista.
+  - TD-009 sigue abierta (smoke test en navegador); esta revisión visual fue manual otra vez.

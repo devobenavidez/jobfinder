@@ -118,8 +118,8 @@ Sin cupo se corta con `SourceRateLimitedException`, sin esperar ni reintentar; c
 resiliencia cuenta. Un `429` de la fuente también es "límite alcanzado": no se reintenta, no abre
 el circuito y bloquea la fuente hasta su `Retry-After` (segundos o fecha; si falta o ya pasó, la
 ventana declarada). Una petición sin id de fuente se rechaza; ninguna fuente recibe su propio
-cliente HTTP; los tableros ATS vacíos o repetidos no generan llamadas. El contador vive en memoria
-hasta JF-005.
+cliente HTTP; los tableros ATS vacíos o repetidos no generan llamadas. Desde JF-005 el contador se
+guarda en la base (SRC-013).
 - **Feature:** JF-002
 - **Test:** `SRC_010_call_beyond_limit_is_rejected_without_waiting` · `SRC_010_each_retry_attempt_counts` ·
   `SRC_010_window_resets_after_period` · `SRC_010_limits_are_per_source` ·
@@ -143,3 +143,19 @@ detecta.
 ### SRC-012 — Una fuente queda disponible con solo existir en el proyecto de fuentes
 - **Feature:** JF-002
 - **Test:** `SRC_012_sources_are_registered_by_assembly_scan`
+
+### SRC-013 — El contador de límite y el bloqueo por `429` de cada fuente persisten
+Sobreviven a un reinicio de la API: el limitador carga el estado guardado antes de la primera
+llamada y guarda cada cambio antes de dejarla salir. Si no puede cargar o guardar, la llamada no
+sale (ADR-009). El almacén en base gana sobre el de memoria sin importar el orden de registro.
+- **Feature:** JF-005
+- **Test:** `SRC_013_rate_limit_survives_restart` · `SRC_013_block_from_429_survives_restart` ·
+  `SRC_013_call_does_not_go_out_when_state_cannot_be_saved` · `SRC_013_sources_are_not_called_until_state_loads` ·
+  `SRC_013_api_keeps_rate_limit_state_in_the_database` ·
+  `SRC_013_database_store_wins_regardless_of_registration_order`
+
+### SRC-014 — Cada fuente declara su caché: frescura y, si sus términos la fijan, antigüedad máxima
+`CachePolicy(FreshFor, MaxAge)` en el descriptor; coincide con la sección "Caché" de
+`docs/sources.md` (Get on Board: 1 h y 24 h).
+- **Feature:** JF-005
+- **Test:** `SRC_014_every_source_declares_cache_policy` · `SRC_014_cache_policy_matches_catalog`
