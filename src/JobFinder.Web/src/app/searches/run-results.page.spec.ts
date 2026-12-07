@@ -167,7 +167,7 @@ describe('RunResultsPage', () => {
       },
     });
     const badge = first().querySelector<HTMLAnchorElement>('[data-testid="applied-badge"]');
-    expect(badge?.textContent?.trim()).toBe('Postulada (Postulada)');
+    expect(badge?.textContent?.trim()).toBe('Postulada');
     expect(badge?.getAttribute('href')).toBe('/applications/a-new');
     expect(first().querySelector('[data-testid="mark-applied"]')).toBeNull();
   });

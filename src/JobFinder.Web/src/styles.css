@@ -12,6 +12,7 @@
    - accent-ink: texto sobre accent-soft (badges de coincidencia).
    - text-muted es solo para deshabilitado (2,6:1 sobre blanco), nunca para texto informativo.
    - El modo oscuro define sus propios estados semánticos (los del claro se apagan sobre fondo oscuro).
+   - error-solid: relleno de botones destructivos con texto blanco (#F87171 con blanco da 2,8:1).
    - *-ink: texto semántico (insignias, mensajes de error). En claro, success/warning/error/info como
      texto sobre su propio fondo suave no llegan a 4,5:1; los *-ink sí. El color base queda para
      bordes, íconos y fondos. scripts/theme-check.mjs comprueba todos estos pares en ambos temas. */
@@ -48,6 +49,7 @@
   --selrole-success-ink: #166534;
   --selrole-warning-ink: #92400e;
   --selrole-error-ink: #b91c1c;
+  --selrole-error-solid: #b91c1c;
   --selrole-info-ink: #075985;
 }
 
@@ -80,6 +82,7 @@
   --selrole-success-ink: #22c55e;
   --selrole-warning-ink: #f59e0b;
   --selrole-error-ink: #f87171;
+  --selrole-error-solid: #dc2626;
   --selrole-info-ink: #38bdf8;
 }
 
@@ -109,5 +112,12 @@
   --color-success-ink: var(--selrole-success-ink);
   --color-warning-ink: var(--selrole-warning-ink);
   --color-error-ink: var(--selrole-error-ink);
+  --color-error-solid: var(--selrole-error-solid);
   --color-info-ink: var(--selrole-info-ink);
+}
+
+/* Botón destructivo (mat-flat-button): rojo de relleno con contraste AA en ambos temas. */
+.button-danger {
+  --mat-button-filled-container-color: var(--selrole-error-solid);
+  --mat-button-filled-label-text-color: var(--selrole-text-on-primary);
 }

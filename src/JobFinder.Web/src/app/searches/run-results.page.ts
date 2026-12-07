@@ -17,7 +17,7 @@ import { RouterLink } from '@angular/router';
 import { PostingLink } from '@api/models/posting-link';
 import { RunResultItem } from '@api/models/run-result-item';
 import { SourceRunStatus } from '@api/models/source-run-status';
-import { statusLabel } from '../applications/application-text';
+import { appliedBadge } from '../applications/application-text';
 import { ApplicationsStore } from '../applications/applications.store';
 import { modeLabel, placeLabel, sameOffer, sourceStatusLabel } from './search-text';
 import { SearchRunsStore } from './search-runs.store';
@@ -131,7 +131,7 @@ interface Confirming {
                           data-testid="applied-badge"
                           class="rounded-full bg-success/15 px-2 text-sm text-success-ink hover:underline"
                           [routerLink]="['/applications', applied.id]"
-                          >Postulada ({{ status(applied.status) }})</a
+                          >{{ badge(applied.status) }}</a
                         >
                       }
                       @if (item.isNew) {
@@ -300,7 +300,7 @@ export class RunResultsPage {
   protected readonly store = inject(SearchRunsStore);
   protected readonly applications = inject(ApplicationsStore);
   protected readonly confirming = signal<Confirming | null>(null);
-  protected readonly status = statusLabel;
+  protected readonly badge = appliedBadge;
 
   /** Errores de validación de la API al confirmar título y empresa (APP-007). */
   protected readonly confirmErrors = computed(() =>

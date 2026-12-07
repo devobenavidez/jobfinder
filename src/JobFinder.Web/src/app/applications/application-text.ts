@@ -17,6 +17,19 @@ export function statusLabel(status: ApplicationStatus): string {
   return STATUS_LABELS[status];
 }
 
+/** Insignia de una oferta ya postulada (APP-008); en el estado inicial no repite "Postulada". */
+export function appliedBadge(status: ApplicationStatus): string {
+  return status === 'Applied' ? 'Postulada' : `Postulada (${statusLabel(status)})`;
+}
+
+/** Antigüedad del último cambio en palabras: "hoy", "hace 1 día", "hace N días". */
+export function daysAgo(days: number): string {
+  if (days <= 0) {
+    return 'hoy';
+  }
+  return days === 1 ? 'hace 1 día' : `hace ${days} días`;
+}
+
 /** Una línea del historial. */
 export function eventLabel(event: ApplicationEventItem): string {
   switch (event.kind) {

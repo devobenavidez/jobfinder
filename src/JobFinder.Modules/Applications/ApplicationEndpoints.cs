@@ -133,7 +133,10 @@ internal static class ApplicationEndpoints
         }
 
         DateTimeOffset now = clock.GetUtcNow();
-        var appliedAt = new DateTimeOffset(request.AppliedOn!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        // La API corre en la máquina del usuario: el día elegido empieza a su medianoche local, no a la de UTC
+        // (con UTC, en Bogotá el 1 de noviembre se mostraba como 31 de octubre). Postgres guarda timestamptz en UTC.
+        DateTime localMidnight = request.AppliedOn!.Value.ToDateTime(TimeOnly.MinValue);
+        DateTimeOffset appliedAt = new DateTimeOffset(localMidnight, clock.LocalTimeZone.GetUtcOffset(localMidnight)).ToUniversalTime();
         string? description = Clean(request.Description);
         var application = new Application
         {

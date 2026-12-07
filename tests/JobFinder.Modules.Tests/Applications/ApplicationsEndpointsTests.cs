@@ -175,6 +175,21 @@ public sealed class ApplicationsEndpointsTests : IClassFixture<JobsApiFixture>
     }
 
     [Fact]
+    public async Task APP_003_manual_date_is_midnight_in_the_user_time_zone()
+    {
+        // La API corre en la máquina del usuario: el día que eligió empieza a su medianoche, no a la de UTC.
+        // Con medianoche UTC, en Bogotá el 1 de noviembre se mostraba como 31 de octubre.
+        _api.Clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("UTC-5", TimeSpan.FromHours(-5), "UTC-5", "UTC-5"));
+        DateOnly appliedOn = DateOnly.FromDateTime(NowUtc.UtcDateTime).AddDays(-10);
+
+        ApplicationDetail application = await Client.ManualAsync(new ManualApplicationRequest(
+            "Dev LinkedIn", "Initech", appliedOn, null, "LinkedIn", null, null, null)).OkAsync();
+
+        application.Summary.AppliedAt.Should().Be(new DateTimeOffset(appliedOn.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(-5)));
+        application.Summary.AppliedAt.ToOffset(TimeSpan.FromHours(-5)).Date.Should().Be(appliedOn.ToDateTime(TimeOnly.MinValue));
+    }
+
+    [Fact]
     public async Task APP_003_stale_days_come_from_the_current_profile_version()
     {
         ProfileDetail profile = await CreateProfileAsync(d => d with { StaleAfterDays = 30 });

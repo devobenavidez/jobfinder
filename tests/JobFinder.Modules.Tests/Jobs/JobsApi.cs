@@ -49,6 +49,7 @@ public sealed class JobsApiFixture : IAsyncLifetime
         }
 
         Clock.Advance(TimeSpan.FromDays(3));
+        Clock.SetLocalTimeZone(TimeZoneInfo.Utc);
     }
 
     public async ValueTask InitializeAsync()

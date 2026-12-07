@@ -70,6 +70,7 @@ const pairs = [
   ['success-ink', 'success/15', AA, 'insignia "Healthy"'],
   ['warning-ink', 'warning/15', AA, 'insignia "Archivado"'],
   ['error-ink', 'error/10', AA, 'mensajes de error'],
+  ['text-on-primary', 'error-solid', AA, 'botones destructivos'],
   ['info-ink', 'info/15', AA, 'avisos informativos'],
   [
     'text-on-primary',

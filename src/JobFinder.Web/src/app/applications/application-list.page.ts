@@ -6,7 +6,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { ApplicationStatus } from '@api/models/application-status';
 import { ProfilesStore } from '../profiles/profiles.store';
-import { ALL_STATUSES, statusLabel } from './application-text';
+import { ALL_STATUSES, daysAgo, statusLabel } from './application-text';
 import { ApplicationsStore } from './applications.store';
 
 /** Postulaciones por último cambio, con filtros y la marca "Sin respuesta" (APP-003, APP-005). */
@@ -102,7 +102,7 @@ import { ApplicationsStore } from './applications.store';
                   >Sin respuesta</span
                 >
               }
-              <span class="text-fg-secondary">hace {{ a.daysSinceActivity }} días</span>
+              <span class="text-fg-secondary">{{ ago(a.daysSinceActivity) }}</span>
             </div>
           </li>
         } @empty {
@@ -121,6 +121,7 @@ export class ApplicationListPage {
   protected readonly profiles = inject(ProfilesStore);
   protected readonly statuses = ALL_STATUSES;
   protected readonly label = statusLabel;
+  protected readonly ago = daysAgo;
 
   constructor() {
     this.store.clearErrors();

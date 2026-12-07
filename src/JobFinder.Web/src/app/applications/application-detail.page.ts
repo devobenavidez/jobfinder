@@ -11,7 +11,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { ApplicationStatus } from '@api/models/application-status';
-import { eventLabel, statusLabel } from './application-text';
+import { daysAgo, eventLabel, statusLabel } from './application-text';
 import { ApplicationsStore } from './applications.store';
 
 /**
@@ -85,8 +85,7 @@ import { ApplicationsStore } from './applications.store';
           <dd>{{ a.cvLabel ?? 'Sin etiqueta' }}</dd>
           <dt class="text-fg-secondary">Último cambio</dt>
           <dd>
-            hace {{ a.summary.daysSinceActivity }} días ("Sin respuesta" a los
-            {{ a.staleAfterDays }})
+            {{ ago(a.summary.daysSinceActivity) }} ("Sin respuesta" a los {{ a.staleAfterDays }})
           </dd>
         </dl>
 
@@ -214,6 +213,7 @@ import { ApplicationsStore } from './applications.store';
             <div class="flex flex-wrap gap-2">
               <button
                 mat-flat-button
+                class="button-danger"
                 type="button"
                 data-testid="confirm-delete"
                 (click)="remove(a.summary.id)"
@@ -238,6 +238,7 @@ export class ApplicationDetailPage {
   protected readonly store = inject(ApplicationsStore);
   private readonly router = inject(Router);
   protected readonly label = statusLabel;
+  protected readonly ago = daysAgo;
   protected readonly eventText = eventLabel;
   protected readonly nextStatus = signal<ApplicationStatus | null>(null);
   protected readonly note = signal('');

@@ -34,7 +34,8 @@ ni elimina.
 - **Test:** `APP_003_marks_stale_after_n_days_without_change` · `APP_003_final_states_are_never_stale` ·
   `APP_003_note_or_status_change_resets_the_clock` · `APP_003_archive_or_edit_does_not_reset_the_clock` ·
   `APP_003_manual_without_profile_uses_21_days` · `APP_003_manual_clock_starts_at_the_applied_date` ·
-  `APP_003_stale_days_come_from_the_current_profile_version`
+  `APP_003_stale_days_come_from_the_current_profile_version` ·
+  `APP_003_manual_date_is_midnight_in_the_user_time_zone`
 
 ### APP-004 — Estados y transiciones, con historial
 Postulada (inicial), En proceso, Oferta y los finales Aceptada, Rechazada y Retirada. Desde
@@ -76,6 +77,8 @@ historial no guarda contenido de la oferta.
   `APP_007_confirmation_shows_api_validation_errors` (Web)
 
 ### APP-008 — Una oferta postulada lleva "Postulada (Estado)" en los resultados
-Con enlace a la postulación, en esa búsqueda y en las siguientes.
+Con enlace a la postulación, en esa búsqueda y en las siguientes. En el estado inicial dice solo
+"Postulada".
 - **Feature:** JF-006
-- **Test:** `APP_008_run_results_carry_the_group_application` · `APP_008_card_shows_applied_badge` (Web)
+- **Test:** `APP_008_run_results_carry_the_group_application` · `APP_008_card_shows_applied_badge` (Web) ·
+  `APP_008_badge_does_not_repeat_the_initial_state` (Web)

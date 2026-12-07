@@ -259,6 +259,17 @@ Migración nueva, **no destructiva** (solo crea tablas):
 - verify: `pwsh scripts/verify.ps1` → exit 0 (346 tests .NET con integración, 47 web).
 - Falta / retomar en: aplicar la migración local, revisión visual y `/odd-close JF-006`.
 
+### 2026-12-07 (revisión visual, TD-013)
+- Hecho: recorrido en Chrome (claro, oscuro, 500 px) de resultados → marcar desde Get on Board con
+  confirmación → insignia → lista → nueva manual → detalle → cambio de estado con nota → Rechazada →
+  Reabrir → confirmación de eliminar (cancelada). Sin errores en consola ni scroll horizontal.
+- Corregido: fecha manual un día antes (medianoche UTC), insignia "Postulada (Postulada)",
+  "hace 0 días" → "hoy" / "hace 1 día", y el botón de eliminar definitivamente pasa a rojo
+  (`error-solid`, AA en ambos temas, comprobado por `theme-check`).
+- Tests: `APP_003_manual_date_is_midnight_in_the_user_time_zone` (rojo con UTC, verde con hora
+  local) · `APP_008_badge_does_not_repeat_the_initial_state` · `days_since_activity_reads_as_words`.
+- Quedan como TD-015 las mejoras de diseño que no son errores.
+
 ---
 
 ## 4. Enmiendas
@@ -272,6 +283,13 @@ La revisión independiente encontró dos puntos que la spec no fijaba:
   que no conoce la zona del usuario, tolera un día sobre la fecha UTC.
 - Diseño: `apply_url` sin largo máximo; dos cambios simultáneos a la misma postulación no se
   aplican los dos (409 `application-changed`); `status` obligatorio al cambiar estado.
+
+### 2026-12-07 — Revisión visual (TD-013): fecha manual en hora local e insignia sin repetición (secciones: 1/2)
+- **APP-002/APP-003:** la fecha de una postulación manual es la **medianoche local** de ese día
+  (la API corre en la máquina del usuario), guardada en UTC. Con medianoche UTC, en Bogotá el 1 de
+  noviembre se mostraba como 31 de octubre.
+- **APP-008:** en el estado inicial la insignia dice solo "Postulada" (no "Postulada (Postulada)");
+  en los demás, "Postulada (Estado)".
 
 ---
 
