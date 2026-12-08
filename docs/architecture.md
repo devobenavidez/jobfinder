@@ -207,14 +207,25 @@ public interface IAgentBridge
 }
 ```
 
-- El prompt se construye con plantillas versionadas en `agent/templates/` (`match.v1.md`…). Misma
-  entrada → mismo texto → mismo `sha256`, que se guarda.
-- La salida se valida contra `agent/schemas/<template>.schema.json`. Inválida → rechazada con el
-  motivo; nunca se guarda a medias.
+- El prompt se construye con plantillas versionadas en `agent/templates/<template>.v<N>.md`
+  (`match.v1.md`…). Misma entrada → mismo texto → mismo `sha256`, que se guarda.
+- La salida se valida contra `agent/schemas/<template>.v<N>.schema.json`. Inválida → rechazada con
+  el motivo; nunca se guarda a medias.
 - El esquema del perfil (`agent/schemas/profile.v<N>.schema.json`) se **genera** desde el record
   `ProfileDefinition` y un test exige que el archivo coincida; `schemaVersion` sube solo con cambios
   incompatibles y los esquemas anteriores se conservan (ADR-008).
-- Adaptador inicial: archivos (`inbox/{requestId}.prompt.md` ↔ `outbox/{requestId}.result.json`).
+- Los artefactos del agente (`<template>.v<N>.md` y `<template>.v<N>.schema.json`) se versionan con
+  el mismo patrón que el perfil: el esquema se genera desde un record (test
+  `AGT_002_schema_matches_generated`), un bump de plantilla o esquema conserva los archivos
+  anteriores, los análisis guardados conservan su `template_version` y nunca se re-interpretan, y
+  un bump es nivel Contrato (ADR-012). No hay conversión automática entre versiones: el camino
+  para obtener una nueva lectura es re-analizar.
+- Adaptador inicial: archivos. Selrole escribe `inbox/{id}.prompt.md` con rutas absolutas; el
+  agente escribe `outbox/{id}.result.json` y, al terminar, `outbox/{id}.done` (archivo vacío)
+  como señal de fin. Un `BackgroundService` (`FileSystemWatcher` + barrido periódico + al
+  arrancar) procesa solo los resultados con su `.done` hermano y mueve inbox+result+.done a
+  `agent/archive/<yyyy-MM>/` o, si la validación falla, a `agent/rejected/<yyyy-MM>/` con un
+  `.error.txt` al lado (ADR-012).
 
 ---
 

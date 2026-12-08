@@ -506,3 +506,90 @@ especial por fuente (ADR-002).
 - Se amplía `docs/architecture.md` §2.
 **Feature:** JF-010
 **Status:** accepted
+
+---
+
+## ADR-012 — [2026-12] Versionado de plantillas y esquemas de salida del agente
+
+**Contexto:** JF-007 estrena el puente al agente (ADR-004) con la plantilla `match.v1` y el record
+`AgentAnalysisResult` del que se genera `match.v1.schema.json`. ADR-008 ya decidió cómo versionar
+el esquema del **perfil** (generado desde código, archivos conservados, bump explícito, snapshots
+inmutables). Falta la decisión análoga para los **artefactos del agente**: cómo evoluciona la
+plantilla `<template>.v<N>.md` (texto) y su esquema de salida `<template>.v<N>.schema.json`,
+cuándo sube de versión y qué pasa con los análisis ya guardados. Sin esta decisión cualquier
+edición futura al prompt o al esquema corre el riesgo de dejar análisis guardados que ya no se
+pueden interpretar, o prompts del inbox que un agente actualizado no procesa igual.
+
+**Decisión:**
+1. **Fuente de verdad del esquema:** el record C# (`AgentAnalysisResult`, y análogos futuros). El
+   JSON Schema `agent/schemas/<template>.v<N>.schema.json` se **genera** desde él con
+   `JsonSchemaExporter`, enriquecido con lo que el tipo no expresa (obligatorios, enumeraciones
+   cerradas, descripciones). Un test (`AGT_002_schema_matches_generated`) falla si el archivo y lo
+   generado no coinciden; `verify.ps1` lo corre, igual que `api:check` con el cliente Angular.
+2. **Fuente de verdad de la plantilla:** archivo Markdown en `agent/templates/<template>.v<N>.md`,
+   versionado en el repo. Un test (`AGT_001_same_input_produces_same_prompt_and_hash`) comprueba
+   que misma entrada + misma plantilla + mismo record genera siempre el mismo texto y mismo
+   `sha256`.
+3. **`templateVersion` sube solo con cambios incompatibles**, en el esquema o en la plantilla.
+   Agregar un campo opcional al record (y regenerar el archivo), reordenar instrucciones sin
+   cambiar el significado, o afinar la redacción sin cambiar el contrato con el agente, no sube
+   la versión. Lo que sí sube:
+   - **En el esquema:** quitar o renombrar un campo, volverlo obligatorio, restringir valores,
+     cambiar el tipo o cambiar el significado.
+   - **En la plantilla:** cambiar qué se le pide al agente que haga, qué campos del perfil o de
+     la oferta recibe, el formato en el que debe responder o el contrato de "cuándo creas el
+     `.done`".
+   - Un bump crea `<template>.v<N+1>.md` y `<template>.v<N+1>.schema.json`; los anteriores se
+     conservan.
+4. **Los análisis guardados conservan su `template_version` y nunca se re-interpretan.** Un
+   `agent_analyses` guardado con `template_version = "match.v1"` sigue leyéndose con
+   `match.v1.schema.json`. Si el usuario quiere la plantilla nueva, re-analiza (AGT-005): se crea
+   una fila nueva con la versión nueva; la vieja no desaparece.
+5. **No hay conversión automática entre versiones** (a diferencia de ADR-008, que convierte
+   perfiles vN → vN+1 al leerlos para el wizard). El resultado del agente es inmutable; convertir
+   entre esquemas sería adivinar sobre un texto probabilista. El camino correcto es re-analizar.
+6. **Un bump de versión de plantilla o esquema es nivel Contrato.** Igual que un cambio al
+   esquema del perfil (ADR-008) o al contrato de `Sources.Abstractions` (ADR-007): pide
+   `/odd-adr` nuevo y `/odd-verify` lanza revisión independiente.
+7. **Alcance:** aplica a todas las plantillas/esquemas del agente, presentes y futuras
+   (`match.v<N>`, `cover.v<N>`, `batch.v<N>`…). Cada una tiene su propia línea de versiones; un
+   bump de `match` no afecta a `cover`.
+
+**Alternativas consideradas:**
+- JSON Schema escrito a mano, sin generarse del record — descartada: doble mantenimiento (record,
+  enumeraciones cerradas y esquema copiados). Mismo error que evitó ADR-008 para el perfil.
+- Sin versionado explícito, un solo `match.schema.json` que se edita — descartada: cualquier
+  cambio incompatible rompe silenciosamente los análisis guardados y el invariante de CLAUDE.md
+  ("lo probabilista queda encerrado entre dos pasos deterministas") pierde la referencia estable.
+- Auto-migración entre versiones (como ADR-008 para perfiles) — descartada: un perfil tiene
+  estructura cerrada; convertirlo entre versiones es mecánico. Un análisis tiene campos
+  narrativos; convertirlo sería adivinar sobre un texto probabilista. Re-analizar es más barato
+  y honesto.
+- SemVer completo (MAJOR.MINOR.PATCH) por plantilla — descartada: más ceremonia sin retorno con
+  un único agente consumidor y cadencia baja.
+- Un solo versionado para todas las plantillas (`agent.v1` abarca match + cover + batch) —
+  descartada: acopla líneas de evolución independientes.
+- Guardar solo diferencias entre versiones — descartada: reconstruir una versión recorre la
+  cadena; un eslabón roto corrompe todas las siguientes (mismo argumento que ADR-008).
+- Permitir bumps de plantilla a nivel Feature — descartada: un cambio incompatible invalida la
+  comparabilidad de análisis entre sesiones; sin ADR y sin revisión independiente la trazabilidad
+  se cae.
+
+**Consecuencias:**
+- `agent/templates/` y `agent/schemas/` crecen con el tiempo. Cada cambio incompatible agrega dos
+  archivos; nunca se borran salvo que se verifique que ningún análisis guardado usa esa versión.
+  A cambio, cualquier análisis se puede leer con el esquema correcto sin ambigüedad.
+- El esquema no puede expresar todo (que `TemplateVersion` del JSON coincida con el archivo que
+  lo validó, que `prompt_sha256` corresponda al prompt generado). El backend valida lo que el
+  esquema no alcanza, y un test lo cubre.
+- Un cambio incompatible pide ADR nuevo y revisión independiente. Intencional: un bump es una
+  decisión con consecuencias y el flujo Contrato lo enmarca.
+- Los análisis viejos no tienen conversión automática. El usuario ve el histórico con sus
+  etiquetas de versión, y si quiere la plantilla nueva, re-analiza.
+- Deuda: la poda de versiones viejas (plantillas y esquemas que ya nadie usa) queda manual por
+  ahora; un JF futuro puede comprobarlo cruzando con `agent_analyses.template_version` y los
+  inbox vigentes. No urgente.
+- Se amplía `docs/architecture.md` §3.
+
+**Feature:** JF-007
+**Status:** accepted
