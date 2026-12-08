@@ -53,6 +53,28 @@ public sealed partial class RegistrationTests
     }
 
     [Fact]
+    public void SRC_016_closure_capabilities_match_catalog()
+    {
+        using var host = new SourceTestHost(new FixtureHandler("fake-board", "ok.json"), null, null, typeof(JobSourceBase).Assembly);
+        string catalog = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "sources.md"));
+        int start = catalog.IndexOf("## Ofertas cerradas", StringComparison.Ordinal);
+        start.Should().BeGreaterThanOrEqualTo(0, "docs/sources.md declara cómo se cierra cada oferta (ADR-011)");
+        int end = catalog.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+        string section = end < 0 ? catalog[start..] : catalog[start..end];
+        Dictionary<string, (string Status, string Complete)> declared = ClosureRow().Matches(section)
+            .ToDictionary(m => m.Groups["id"].Value, m => (m.Groups["status"].Value, m.Groups["complete"].Value));
+
+        host.Services.GetServices<IJobSource>().Should().AllSatisfy(source =>
+        {
+            SourceDescriptor d = source.Descriptor;
+            declared.Should().ContainKey(d.Id, $"la fuente '{d.Id}' debe declarar cómo cierra sus ofertas");
+            (declared[d.Id].Status != "—").Should().Be(d.StatusCheck is not null, $"consulta de estado de '{d.Id}'");
+            (source is IJobStatusSource).Should().Be(d.StatusCheck is not null, $"'{d.Id}' declara StatusCheck solo si consulta estado");
+            declared[d.Id].Complete.StartsWith("Sí", StringComparison.Ordinal).Should().Be(d.ListingIsComplete, $"listado completo de '{d.Id}'");
+        });
+    }
+
+    [Fact]
     public void SRC_009_source_ids_are_unique()
     {
         using var host = new SourceTestHost(
@@ -93,4 +115,7 @@ public sealed partial class RegistrationTests
 
     [GeneratedRegex(@"^\|\s*`(?<id>[a-z0-9-]+)`\s*\|\s*(?<fresh>[^|]+?)\s*\|\s*(?<max>[^|]+?)\s*\|", RegexOptions.Multiline)]
     private static partial Regex CacheRow();
+
+    [GeneratedRegex(@"^\|\s*`(?<id>[a-z0-9-]+)`\s*\|[^|]*\|\s*(?<status>[^|]+?)\s*\|\s*(?<complete>[^|]+?)\s*\|", RegexOptions.Multiline)]
+    private static partial Regex ClosureRow();
 }

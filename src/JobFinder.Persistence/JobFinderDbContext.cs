@@ -30,6 +30,12 @@ public sealed class JobFinderDbContext(DbContextOptions<JobFinderDbContext> opti
 
     public DbSet<ProfileSeenGroup> ProfileSeenGroups => Set<ProfileSeenGroup>();
 
+    public DbSet<BlockedCompany> BlockedCompanies => Set<BlockedCompany>();
+
+    public DbSet<HiddenGroup> HiddenGroups => Set<HiddenGroup>();
+
+    public DbSet<SourceStatusPass> SourceStatusPasses => Set<SourceStatusPass>();
+
     public DbSet<Application> Applications => Set<Application>();
 
     public DbSet<ApplicationEvent> ApplicationEvents => Set<ApplicationEvent>();

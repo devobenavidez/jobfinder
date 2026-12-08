@@ -1,17 +1,19 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   effect,
   inject,
   input,
+  LOCALE_ID,
   signal,
   untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { ApplicationStatus } from '@api/models/application-status';
-import { daysAgo, eventLabel, statusLabel } from './application-text';
+import { ClosedNotice } from '@api/models/closed-notice';
+import { closedNotice, daysAgo, eventLabel, statusLabel } from './application-text';
 import { ApplicationsStore } from './applications.store';
 
 /**
@@ -54,6 +56,16 @@ import { ApplicationsStore } from './applications.store';
             }
           </div>
         </div>
+
+        @if (a.summary.closed; as closed) {
+          <p
+            data-testid="closed-notice"
+            role="status"
+            class="rounded-md bg-info/15 p-3 text-info-ink"
+          >
+            {{ closedText(closed) }} Tu postulación no cambia: su estado lo decides tú.
+          </p>
+        }
 
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           @if (a.applyUrl) {
@@ -239,6 +251,10 @@ export class ApplicationDetailPage {
   private readonly router = inject(Router);
   protected readonly label = statusLabel;
   protected readonly ago = daysAgo;
+  private readonly locale = inject(LOCALE_ID);
+  protected closedText(closed: ClosedNotice): string {
+    return closedNotice(closed, (date) => formatDate(date, 'mediumDate', this.locale));
+  }
   protected readonly eventText = eventLabel;
   protected readonly nextStatus = signal<ApplicationStatus | null>(null);
   protected readonly note = signal('');

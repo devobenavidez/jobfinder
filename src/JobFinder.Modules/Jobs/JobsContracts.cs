@@ -50,9 +50,29 @@ public sealed record PostingLink(
 public sealed record RunApplication(Guid Id, JobFinder.Persistence.Applications.ApplicationStatus Status);
 
 /// <summary>Una oferta (grupo) del resultado: la primera de <see cref="Postings"/> es la de mejor puntaje.</summary>
+/// <remarks>
+/// <c>Hidden</c>, <c>CompanyBlocked</c> y <c>Closed</c> dicen cómo está hoy la oferta (JOB-014): en una
+/// ejecución anterior se marca; en una búsqueda nueva ya no aparece.
+/// </remarks>
 public sealed record RunResultItem(
     Guid GroupId, int Score, IReadOnlyList<ScoreFactor> Factors, bool EligibilityConfirmed, bool IsNew,
-    DateTimeOffset FirstSeenAt, IReadOnlyList<PostingLink> Postings, RunApplication? Application = null);
+    DateTimeOffset FirstSeenAt, IReadOnlyList<PostingLink> Postings, RunApplication? Application = null,
+    bool Hidden = false, bool CompanyBlocked = false, bool Closed = false);
+
+/// <summary>Bloquear una empresa (JOB-012).</summary>
+public sealed record BlockCompanyRequest(string? Company);
+
+/// <summary>Empresa bloqueada; <c>Applications</c> = postulaciones de esa empresa, que no cambian (JOB-012).</summary>
+public sealed record BlockedCompanyItem(Guid Id, string CompanyName, DateTimeOffset CreatedAt, int Applications);
+
+/// <summary>Ocultar una oferta (grupo) con motivo opcional (JOB-013).</summary>
+public sealed record HideGroupRequest(Guid? GroupId, string? Reason);
+
+/// <summary>
+/// Oferta oculta. Título, empresa y fuentes se leen vivos: si la oferta se retiró (JOB-011) quedan
+/// vacíos; solo el motivo es del usuario.
+/// </summary>
+public sealed record HiddenGroupItem(Guid GroupId, string? Reason, DateTimeOffset CreatedAt, string? Title, string? Company, IReadOnlyList<string> Sources);
 
 /// <summary>Ejecución con sus resultados, ordenados por puntaje.</summary>
 public sealed record RunDetail(RunSummary Run, IReadOnlyList<RunResultItem> Results);

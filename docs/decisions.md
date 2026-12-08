@@ -426,3 +426,83 @@ postulación no puede depender de una fila que el retiro borra.
 - Se amplía `docs/architecture.md` §5. Se cierra TD-010.
 **Feature:** JF-006
 **Status:** accepted
+
+---
+
+## ADR-011 — [2026-12] Ofertas cerradas: vencimiento, consulta de estado y listado completo
+
+**Contexto:** JF-010 deja de mostrar las ofertas cerradas. Pedir la página de una oferta para saber
+si sigue viva sería scraping (Himalayas y Remotive restringen el acceso automatizado), así que solo
+vale lo que dan las APIs, y cada fuente da algo distinto:
+- Himalayas y Jobicy traen `expiryDate` en cada oferta.
+- Jobicy ofrece `/api/jobs/status`, gratis, en lotes de hasta 100 ids, con "pasadas de una vez por
+  hora o menos". Su spec dice que `unknown` no confirma el cierre y que desaparecer del feed no
+  prueba nada.
+- Remotive responde la categoría entera con `job-count` y `total-job-count`: si coinciden, lo que
+  falta ya no está publicado.
+- Get on Board ya se retira a las 24 h (ADR-009).
+
+El contrato (ADR-007) no tiene vencimiento ni consulta de estado, y `Jobs` no puede tener código
+especial por fuente (ADR-002).
+
+**Decisión:**
+1. **`JobPosting` gana `DateTimeOffset? ExpiresAt = null`**, como último parámetro opcional del
+   record. Solo lo llena una fuente cuya API lo da (SRC-015). La clase base lo valida: si es
+   anterior a `PublishedAt`, lo deja vacío y lo registra (SRC-001). Vencida = `ExpiresAt` ≤ ahora.
+2. **Consulta de estado como capacidad opcional:** `IJobStatusSource : IJobSource` en
+   `Sources.Abstractions`, con
+   `GetStatusesAsync(IReadOnlyCollection<string> externalIds, CancellationToken)` →
+   `PostingStatus { Open, Closed, Unknown }` por id. Sus términos van en el descriptor:
+   `StatusCheckPolicy? StatusCheck` = `(int BatchSize, RateLimitPolicy RateLimit, bool AvoidMinuteZero)`.
+   - El límite es propio (clave `<id>/status` en el mismo limitador persistente de ADR-009), así la
+     pasada de estado no consume el cupo de la búsqueda.
+   - El HTTP lo hace la clase base (SRC-010); el adaptador arma la petición y mapea. Solo Jobicy la
+     implementa.
+   - `Unknown` nunca cierra.
+3. **Listado completo declarado:** `SourceDescriptor.ListingIsComplete` (por defecto `false`)
+   promete que cada respuesta válida trae el listado entero de su consulta. El adaptador lo
+   garantiza (Remotive: si `job-count` ≠ `total-job-count`, `SourceResponseException`, y la búsqueda
+   usa la respuesta guardada, JOB-010). En `Jobs`, una oferta de una fuente con `ListingIsComplete`
+   que no viene en una respuesta nueva y válida para la misma consulta queda cerrada por ausencia.
+4. **El cierre es genérico y reversible en `Jobs`:** `job_postings` guarda `expires_at`,
+   `closed_at` y `closed_by` (vencimiento / fuente / ausencia). Si la fuente vuelve a entregarla
+   abierta (o con un vencimiento futuro), se reabre. Cerrar nunca borra la oferta ni toca el retiro
+   de ADR-009, y nunca toca postulaciones (APP-009 solo avisa).
+5. **Pasada de estado:** corre dentro del servicio horario de retiro, sobre las ofertas no cerradas
+   de las fuentes con `IJobStatusSource` vistas en los últimos 30 días o con postulación, en lotes
+   de `BatchSize`, y nunca en el minuto 00 si `AvoidMinuteZero`.
+
+**Alternativas consideradas:**
+- `ExpiresAt` como propiedad `init` o dentro de `Extra` — descartadas: la propiedad queda fuera de
+  la forma posicional que usa todo el contrato; en `Extra` no tiene tipo ni validación.
+- `GetStatusesAsync` en `IJobSource` con "desconocido" por defecto — descartada: obliga a todas las
+  fuentes a declarar algo que no tienen y esconde cuáles consultan de verdad.
+- Cliente de Jobicy directo en `Jobs` — descartada: rompe ADR-002 y saltea limitador y
+  `User-Agent`.
+- Compartir el límite de la búsqueda — descartada: con Jobicy a 1/hora, la pasada de estado dejaría
+  sin búsqueda esa hora.
+- Pedir la página o hacer `HEAD` al enlace de aplicar — descartada: scraping contra los términos.
+- Cerrar por ausencia en cualquier fuente — descartada: en búsquedas por palabra clave (Himalayas,
+  Jobicy) faltar no prueba nada (Jobicy lo dice).
+- Cerrar Remotive solo tras dos ausencias seguidas — descartada: con la respuesta completa
+  verificada no aporta y demora hasta 12 h.
+
+**Consecuencias:**
+- Cambia el contrato:
+  - `Sources.Abstractions`: `ExpiresAt`, `IJobStatusSource`, `PostingStatus`, `StatusCheckPolicy` y
+    `ListingIsComplete`;
+  - las clases base;
+  - los adaptadores de Himalayas, Jobicy y Remotive;
+  - la suite de contrato, que suma la validación de `ExpiresAt`, una suite para `IJobStatusSource`
+    y "listado completo exige respuesta completa";
+  - las columnas de `docs/sources.md`.
+
+  Get on Board y las fuentes de mentira solo se recompilan.
+- Se graba **un** fixture real de `/api/jobs/status` (una llamada).
+- La inferencia de Remotive depende de un campo que no documentan como contrato: si cambia, el
+  adaptador falla en lugar de cerrar ofertas por error.
+- Una oferta puede cerrarse y reabrirse; las ejecuciones anteriores la marcan según su estado actual
+  (JOB-014).
+- Se amplía `docs/architecture.md` §2.
+**Feature:** JF-010
+**Status:** accepted

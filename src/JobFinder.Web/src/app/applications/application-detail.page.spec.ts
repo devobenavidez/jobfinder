@@ -94,4 +94,21 @@ describe('ApplicationDetailPage', () => {
     expect(element.querySelector('[data-testid="next-status"]')).toBeNull();
     expect(element.querySelector('[data-testid="reopen"]')).not.toBeNull();
   });
+
+  it('APP_009_shows_closed_notice', async () => {
+    const { element } = await render(
+      application({ closed: { sourceName: 'Jobicy', closedAt: '2026-12-05T12:00:00Z' } }),
+    );
+
+    const notice = element.querySelector('[data-testid="closed-notice"]')?.textContent;
+    expect(notice).toContain('La oferta cerró en Jobicy el');
+    expect(notice).toContain('Tu postulación no cambia');
+    expect(element.querySelector('[data-testid="status"]')?.textContent?.trim()).toBe('Postulada');
+  });
+
+  it('APP_009_open_posting_has_no_notice', async () => {
+    const { element } = await render();
+
+    expect(element.querySelector('[data-testid="closed-notice"]')).toBeNull();
+  });
 });

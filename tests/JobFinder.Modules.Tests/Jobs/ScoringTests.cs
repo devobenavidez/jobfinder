@@ -89,6 +89,17 @@ public sealed class ScoringTests
     }
 
     [Fact]
+    public void JOB_015_title_terms_still_add_score()
+    {
+        ProfileDefinition profile = Profile() with { Keywords = [".NET"], TitleTerms = ["Senior"] };
+
+        int withTerm = Scoring.Calculate(Posting(title: "Senior .NET Developer", description: ".NET"), profile, EligibilityStatus.Unconfirmed, Now).Total;
+        int withoutTerm = Scoring.Calculate(Posting(title: ".NET Developer", description: ".NET"), profile, EligibilityStatus.Unconfirmed, Now).Total;
+
+        withTerm.Should().BeGreaterThan(withoutTerm, "el término de título ya no filtra, pero sigue sumando (JOB-015)");
+    }
+
+    [Fact]
     public void JOB_006_score_is_deterministic()
     {
         JobPosting posting = Posting() with { PublishedAt = Now.AddDays(-3), Mode = WorkMode.Remote };

@@ -15,6 +15,7 @@ namespace JobFinder.Sources.Abstractions;
 /// <param name="Seniority">Seniority, si la fuente lo informa.</param>
 /// <param name="PublishedAt">Fecha de publicación, si la fuente la informa.</param>
 /// <param name="Extra">Datos propios de la fuente que no tienen campo en el contrato.</param>
+/// <param name="ExpiresAt">Vencimiento de la oferta, solo si la API de la fuente lo da (SRC-015, ADR-011).</param>
 public sealed record JobPosting(
     string SourceId,
     string ExternalId,
@@ -29,7 +30,8 @@ public sealed record JobPosting(
     SalaryRange? Salary,
     Seniority? Seniority,
     DateTimeOffset? PublishedAt,
-    IReadOnlyDictionary<string, string> Extra);
+    IReadOnlyDictionary<string, string> Extra,
+    DateTimeOffset? ExpiresAt = null);
 
 /// <summary>Modalidad de trabajo.</summary>
 public enum WorkMode

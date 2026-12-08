@@ -3,7 +3,7 @@ using JobFinder.Sources.Abstractions;
 
 namespace JobFinder.Modules.Jobs.Matching;
 
-/// <summary>Por qué se descartó una oferta (JOB-005).</summary>
+/// <summary>Por qué se descartó una oferta (JOB-015).</summary>
 public enum DiscardReason
 {
     NoKeyword,
@@ -15,7 +15,7 @@ public enum DiscardReason
 }
 
 /// <summary>
-/// Filtros del perfil (JOB-005): si la oferta dice algo que choca con el perfil, se descarta; si no
+/// Filtros del perfil (JOB-015, reemplaza a JOB-005): si la oferta dice algo que choca con el perfil, se descarta; si no
 /// lo dice, se queda. El idioma no filtra: la oferta no lo trae.
 /// </summary>
 public static class PostingFilter
@@ -27,7 +27,10 @@ public static class PostingFilter
         ArgumentNullException.ThrowIfNull(profile);
         string text = posting.Title + "\n" + posting.DescriptionText;
 
-        if (!profile.Keywords.Concat(profile.TitleTerms).Any(term => TextMatch.Contains(text, term)))
+        // JOB-015 (de TD-012): con palabras clave, al menos una; los términos de título solo suman puntaje.
+        // Sin palabras clave, el término de título es lo que filtra.
+        IReadOnlyList<string> required = profile.Keywords.Count > 0 ? profile.Keywords : profile.TitleTerms;
+        if (!required.Any(term => TextMatch.Contains(text, term)))
         {
             return DiscardReason.NoKeyword;
         }

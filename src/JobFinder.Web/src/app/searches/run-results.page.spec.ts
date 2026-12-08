@@ -9,6 +9,10 @@ import { of, throwError } from 'rxjs';
 import { application } from '../applications/application-test-data';
 import { RunResultsPage } from './run-results.page';
 import { RunDetail } from '@api/models/run-detail';
+import { BlockCompanyRequest } from '@api/models/block-company-request';
+import { BlockedCompanyItem } from '@api/models/blocked-company-item';
+import { HiddenGroupItem } from '@api/models/hidden-group-item';
+import { HideGroupRequest } from '@api/models/hide-group-request';
 import { detail, result, summary } from './search-test-data';
 
 const previousRuns = [
@@ -23,11 +27,32 @@ async function render(run: RunDetail = detail(), runs = previousRuns) {
       application({ id: 'a-new', title: body.title ?? 'Senior .NET Developer' }),
     ),
   );
+  const hideGroup = vi.fn(({ body }: { body: HideGroupRequest }) =>
+    of<HiddenGroupItem>({
+      groupId: body.groupId!,
+      reason: body.reason ?? null,
+      createdAt: '2026-12-07T10:00:00Z',
+      title: 'Senior .NET Developer',
+      company: 'Acme',
+      sources: ['Himalayas'],
+    }),
+  );
+  const blockCompany = vi.fn(({ body }: { body: BlockCompanyRequest }) =>
+    of<BlockedCompanyItem>({
+      id: 'b1',
+      companyName: body.company!,
+      createdAt: '2026-12-07T10:00:00Z',
+      applications: 2,
+    }),
+  );
   TestBed.configureTestingModule({
     imports: [RunResultsPage],
     providers: [
       provideRouter([]),
-      { provide: SearchesService, useValue: { getSearchRun, listSearchRuns: () => of(runs) } },
+      {
+        provide: SearchesService,
+        useValue: { getSearchRun, listSearchRuns: () => of(runs), hideGroup, blockCompany },
+      },
       { provide: ApplicationsService, useValue: { markApplied } },
     ],
   });
@@ -37,7 +62,14 @@ async function render(run: RunDetail = detail(), runs = previousRuns) {
   await fixture.whenStable();
   await fixture.whenStable();
   fixture.detectChanges();
-  return { fixture, element: fixture.nativeElement as HTMLElement, getSearchRun, markApplied };
+  return {
+    fixture,
+    element: fixture.nativeElement as HTMLElement,
+    getSearchRun,
+    markApplied,
+    hideGroup,
+    blockCompany,
+  };
 }
 
 const cards = (element: HTMLElement) => [
@@ -257,5 +289,86 @@ describe('RunResultsPage', () => {
     expect(runs[0].textContent).toContain('versión 2');
     expect(runs[0].textContent).toContain('2 ofertas, 1 nuevas');
     expect(runs[1].getAttribute('href')).toBe('/profiles/p1/runs/r1');
+  });
+
+  it('JOB_013_card_hides_with_optional_reason', async () => {
+    const { fixture, element, hideGroup, getSearchRun } = await render();
+    const card = cards(element)[0];
+
+    card.querySelector<HTMLButtonElement>('[data-testid="hide"]')!.click();
+    fixture.detectChanges();
+    const reason = card.querySelector<HTMLInputElement>('[data-testid="hide-reason"]')!;
+    reason.value = 'Pide presencial';
+    reason.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    card.querySelector<HTMLButtonElement>('[data-testid="exclude-confirm"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(hideGroup).toHaveBeenCalledWith({ body: { groupId: 'g1', reason: 'Pide presencial' } });
+    expect(getSearchRun).toHaveBeenCalledTimes(2); // se relee para mostrar la marca (JOB-014)
+    expect(element.querySelector('[data-testid="exclude-form"]')).toBeNull();
+  });
+
+  it('JOB_013_hide_without_reason_sends_null', async () => {
+    const { fixture, element, hideGroup } = await render();
+    const card = cards(element)[0];
+
+    card.querySelector<HTMLButtonElement>('[data-testid="hide"]')!.click();
+    fixture.detectChanges();
+    card.querySelector<HTMLButtonElement>('[data-testid="exclude-confirm"]')!.click();
+    await fixture.whenStable();
+
+    expect(hideGroup).toHaveBeenCalledWith({ body: { groupId: 'g1', reason: null } });
+  });
+
+  it('JOB_013_applied_card_has_no_hide_button', async () => {
+    const { element } = await render(
+      detail({ results: [result({ application: { id: 'a1', status: 'Applied' } })] }),
+    );
+
+    expect(cards(element)[0].querySelector('[data-testid="hide"]')).toBeNull();
+    expect(cards(element)[0].querySelector('[data-testid="block"]')).not.toBeNull();
+  });
+
+  it('JOB_012_card_blocks_company', async () => {
+    const { fixture, element, blockCompany } = await render();
+    const card = cards(element)[0];
+    const company = result().postings[0].company;
+
+    card.querySelector<HTMLButtonElement>('[data-testid="block"]')!.click();
+    fixture.detectChanges();
+    expect(card.querySelector('[data-testid="exclude-form"]')?.textContent).toContain(
+      'Tus postulaciones no cambian',
+    );
+    card.querySelector<HTMLButtonElement>('[data-testid="exclude-confirm"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(blockCompany).toHaveBeenCalledWith({ body: { company } });
+    expect(element.querySelector('[data-testid="blocked-notice"]')?.textContent).toContain(
+      'Tiene 2 postulaciones; no cambian.',
+    );
+  });
+
+  it('JOB_014_previous_run_shows_marks', async () => {
+    const { element } = await render(
+      detail({
+        results: [
+          result({ groupId: 'h', hidden: true }),
+          result({ groupId: 'b', companyBlocked: true }),
+          result({ groupId: 'c', closed: true }),
+        ],
+      }),
+    );
+
+    const [hidden, blocked, closed] = cards(element);
+    expect(hidden.querySelector('[data-testid="mark-hidden"]')?.textContent).toContain('Oculta');
+    expect(hidden.querySelector('[data-testid="hide"]')).toBeNull();
+    expect(blocked.querySelector('[data-testid="mark-blocked"]')?.textContent).toContain(
+      'Empresa bloqueada',
+    );
+    expect(blocked.querySelector('[data-testid="block"]')).toBeNull();
+    expect(closed.querySelector('[data-testid="mark-closed"]')?.textContent).toContain('Cerrada');
   });
 });

@@ -30,9 +30,12 @@ public sealed class JobsApiFixture : IAsyncLifetime
 
     public ScriptedSource GetOnBoard { get; } = new("getonbrd", new CachePolicy(TimeSpan.FromHours(1), TimeSpan.FromHours(24)));
 
-    public ScriptedSource Jobicy { get; } = new("jobicy", new CachePolicy(TimeSpan.FromHours(1), null));
+    /// <summary>Con consulta de estado en lotes de 2 (SRC-016), para probar el reparto en lotes.</summary>
+    public ScriptedStatusSource Jobicy { get; } = new("jobicy", new CachePolicy(TimeSpan.FromHours(1), null),
+        new StatusCheckPolicy(2, new RateLimitPolicy(10, TimeSpan.FromHours(1)), AvoidMinuteZero: true));
 
-    public ScriptedSource Remotive { get; } = new("remotive", new CachePolicy(TimeSpan.FromHours(6), null));
+    /// <summary>Con listado completo (ADR-011): lo que falta en una respuesta nueva está cerrado.</summary>
+    public ScriptedSource Remotive { get; } = new("remotive", new CachePolicy(TimeSpan.FromHours(6), null), listingIsComplete: true);
 
     public IReadOnlyList<ScriptedSource> Sources => [Himalayas, GetOnBoard, Jobicy, Remotive];
 
@@ -88,6 +91,8 @@ public sealed class JobsApiFixture : IAsyncLifetime
                 // ocultaría si el retiro ocurre al buscar. JOB_011_removal_runs_at_startup crea la suya.
                 ServiceDescriptor retirement = services.Single(d => d.ImplementationType == typeof(PostingRetirementService));
                 services.Remove(retirement);
+                // Igual con la revisión de estado: los tests la corren a mano (JOB_016_status_pass_…).
+                services.Remove(services.Single(d => d.ImplementationType == typeof(PostingStatusCheckService)));
                 services.RemoveAll<IJobSource>();
                 foreach (ScriptedSource source in sources)
                 {

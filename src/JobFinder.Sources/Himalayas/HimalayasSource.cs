@@ -77,7 +77,8 @@ public sealed partial class HimalayasSource(SourceDependencies dependencies) : J
             Salary(job),
             SeniorityOf(job.Seniority),
             UnixTime.FromSeconds(job.PubDate),
-            Extra(job));
+            Extra(job),
+            UnixTime.FromSeconds(job.ExpiryDate)); // SRC-015: vencimiento que da la API
     }
 
     /// <summary>Vacío = abierta a todo el mundo (documentado); con países, cada nombre a ISO o fuera.</summary>
@@ -157,11 +158,6 @@ public sealed partial class HimalayasSource(SourceDependencies dependencies) : J
         if (!string.IsNullOrWhiteSpace(job.EmploymentType))
         {
             extra["employmentType"] = job.EmploymentType.Trim();
-        }
-
-        if (UnixTime.FromSeconds(job.ExpiryDate) is { } expires)
-        {
-            extra["expiresAt"] = expires.ToString("O", CultureInfo.InvariantCulture);
         }
 
         if (!string.IsNullOrWhiteSpace(job.CompanySlug))

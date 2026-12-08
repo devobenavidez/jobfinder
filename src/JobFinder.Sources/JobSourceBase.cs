@@ -61,12 +61,48 @@ public abstract partial class JobSourceBase : IJobSource
     /// Envía la petición por el cliente compartido y devuelve el cuerpo; un estado HTTP de error es
     /// <see cref="SourceResponseException"/>. Las demás fallas las traduce la enumeración.
     /// </summary>
-    private protected async Task<string> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    private protected Task<string> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        SendCoreAsync(request, Descriptor.Id, Descriptor.RateLimit, cancellationToken);
+
+    /// <summary>
+    /// Como <see cref="SendAsync"/>, pero con el límite propio de la consulta de estado (clave
+    /// <c>&lt;id&gt;/status</c>, ADR-011): no consume el cupo de la búsqueda.
+    /// </summary>
+    private protected Task<string> SendStatusAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        StatusCheckPolicy policy = Descriptor.StatusCheck
+            ?? throw new InvalidOperationException($"{Descriptor.Id} no declara StatusCheck.");
+        return SendCoreAsync(request, StatusLimitKey(Descriptor.Id), policy.RateLimit, cancellationToken);
+    }
+
+    /// <summary>Clave del limitador para la consulta de estado de una fuente (ADR-011).</summary>
+    internal static string StatusLimitKey(string sourceId) => $"{sourceId}/status";
+
+    /// <summary>
+    /// Ejecuta una operación que no es una búsqueda (la consulta de estado) con la misma traducción de
+    /// fallas: solo sale <see cref="SourceResponseException"/>, <see cref="SourceRateLimitedException"/> o la
+    /// cancelación del llamador (SRC-006).
+    /// </summary>
+    private protected async Task<T> TranslatingAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        try
+        {
+            return await operation().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (Translate(ex, cancellationToken) is { } translated)
+        {
+            throw translated;
+        }
+    }
+
+    private async Task<string> SendCoreAsync(
+        HttpRequestMessage request, string limitKey, RateLimitPolicy rateLimit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
-        request.Options.Set(SourceRequest.SourceId, Descriptor.Id);
-        request.Options.Set(SourceRequest.RateLimit, Descriptor.RateLimit);
+        request.Options.Set(SourceRequest.SourceId, limitKey);
+        request.Options.Set(SourceRequest.RateLimit, rateLimit);
 
         HttpClient client = _httpClientFactory.CreateClient(SourceRequest.HttpClientName);
         using (HttpResponseMessage response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false))
@@ -74,7 +110,7 @@ public abstract partial class JobSourceBase : IJobSource
             if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
             {
                 throw new SourceRateLimitedException(
-                    Descriptor.Id, SourceRequest.RetryAfter(response, _timeProvider.GetUtcNow(), Descriptor.RateLimit.Window));
+                    Descriptor.Id, SourceRequest.RetryAfter(response, _timeProvider.GetUtcNow(), rateLimit.Window));
             }
 
             if (!response.IsSuccessStatusCode)

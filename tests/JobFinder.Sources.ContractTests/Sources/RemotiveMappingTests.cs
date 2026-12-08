@@ -45,6 +45,14 @@ public sealed class RemotiveMappingTests
     }
 
     [Fact]
+    public async Task SRC_015_remotive_without_expiry_leaves_it_empty()
+    {
+        List<JobPosting> postings = await SearchFixtureAsync();
+
+        postings.Should().NotBeEmpty().And.AllSatisfy(p => p.ExpiresAt.Should().BeNull("la API no da vencimiento (SRC-001)"));
+    }
+
+    [Fact]
     public async Task SRC_004_remotive_timezones_are_ignored_and_unknown_locations_logged()
     {
         using (var fixture = new SourceTestHost(new FixtureHandler("remotive", "ok.json"), null, null, typeof(RemotiveSource).Assembly))
@@ -76,6 +84,32 @@ public sealed class RemotiveMappingTests
     }
 
     [Fact]
+    public void JOB_016_remotive_declares_a_complete_listing()
+    {
+        using var host = new SourceTestHost(new FixtureHandler("remotive", "ok.json"), null, null, typeof(RemotiveSource).Assembly);
+
+        host.Source<RemotiveSource>().Descriptor.ListingIsComplete.Should().BeTrue("pide la categoría entera (ADR-011)");
+    }
+
+    [Theory]
+    [InlineData("\"job-count\": 5, \"total-job-count\": 20")]
+    [InlineData("\"job-count\": 5")]
+    public async Task JOB_016_listing_complete_source_rejects_partial_response(string counts)
+    {
+        string body = $$"""{ {{counts}}, "jobs": [] }""";
+        var handler = new FixtureHandler("remotive", "empty.json").Then(() => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        });
+        using var host = new SourceTestHost(handler, null, null, typeof(RemotiveSource).Assembly);
+
+        Func<Task> search = () => SourceTestHost.CollectAsync(host.Source<RemotiveSource>(), SourceQuery.Empty, TestContext.Current.CancellationToken);
+
+        (await search.Should().ThrowAsync<SourceResponseException>("sin la categoría completa, lo que falta no prueba nada"))
+            .Which.SourceId.Should().Be("remotive");
+    }
+
+    [Fact]
     public async Task Remotive_requests_the_whole_software_category_whatever_the_keywords()
     {
         using var host = new SourceTestHost(new FixtureHandler("remotive", "empty.json"), null, null, typeof(RemotiveSource).Assembly);
@@ -101,7 +135,7 @@ public sealed class RemotiveMappingTests
 
     private static SourceTestHost Scripted(params string[] jobs)
     {
-        string body = $$"""{ "job-count": {{jobs.Length}}, "jobs": [{{string.Join(',', jobs)}}] }""";
+        string body = $$"""{ "job-count": {{jobs.Length}}, "total-job-count": {{jobs.Length}}, "jobs": [{{string.Join(',', jobs)}}] }""";
         var handler = new FixtureHandler("remotive", "empty.json").Then(() => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json"),

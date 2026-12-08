@@ -60,6 +60,18 @@ export const SearchRunsStore = signalStore(
         },
       });
     },
+    /** Vuelve a leer la ejecución abierta (marcas de JOB-014 tras ocultar o bloquear). */
+    async refreshRun(): Promise<void> {
+      const current = store.current();
+      if (!current) return;
+      try {
+        patchState(store, {
+          current: await firstValueFrom(api.getSearchRun({ runId: current.run.id })),
+        });
+      } catch (error) {
+        patchState(store, { error: problemMessage(error) });
+      }
+    },
     async loadRun(runId: string): Promise<void> {
       if (store.current()?.run.id === runId) return;
       patchState(store, { loading: true, error: null, current: null });
@@ -75,7 +87,7 @@ export const SearchRunsStore = signalStore(
   })),
 );
 
-function problemMessage(error: unknown): string {
+export function problemMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) return 'No se pudo contactar la API.';
     const problem = error.error as { title?: string; detail?: string } | null;

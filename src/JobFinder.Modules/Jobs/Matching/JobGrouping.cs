@@ -47,6 +47,9 @@ public static partial class JobGrouping
     /// <summary>Empresa y título sin mayúsculas, tildes, puntuación ni sufijos societarios.</summary>
     public static string CompanyTitleKey(string company, string title) => $"{Company(company)}|{Words(title)}";
 
+    /// <summary>Empresa normalizada como en JOB-007: la clave de la lista de bloqueadas (JOB-012).</summary>
+    public static string CompanyKey(string company) => Company(company);
+
     private static string Company(string company)
     {
         string words = Words(company);

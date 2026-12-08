@@ -71,6 +71,7 @@ const pairs = [
   ['warning-ink', 'warning/15', AA, 'insignia "Archivado"'],
   ['error-ink', 'error/10', AA, 'mensajes de error'],
   ['text-on-primary', 'error-solid', AA, 'botones destructivos'],
+  ['text-primary', 'surface-muted', AA, 'marcas "Oculta" y "Empresa bloqueada"'],
   ['info-ink', 'info/15', AA, 'avisos informativos'],
   [
     'text-on-primary',

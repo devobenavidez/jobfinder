@@ -61,6 +61,7 @@ internal static partial class JobPostingValidator
             Seniority = posting.Seniority is not { } level || Enum.IsDefined(level) ? posting.Seniority : Drop<Seniority?>(null, $"seniority '{(int)level}'", dropped),
             Salary = CleanSalary(posting.Salary, dropped),
             PublishedAt = CleanPublishedAt(posting.PublishedAt, now, dropped),
+            ExpiresAt = CleanExpiresAt(posting.ExpiresAt, CleanPublishedAt(posting.PublishedAt, now, []), dropped),
             DescriptionText = HtmlText.ToPlainText(posting.DescriptionText),
             AllowedCountries = countries,
             AllowedRegions = regions,
@@ -99,6 +100,18 @@ internal static partial class JobPostingValidator
     {
         dropped.Add(value);
         return replacement;
+    }
+
+    /// <summary>Un vencimiento anterior a la publicación es inverosímil y queda desconocido (SRC-015).</summary>
+    private static DateTimeOffset? CleanExpiresAt(DateTimeOffset? expiresAt, DateTimeOffset? publishedAt, List<string> dropped)
+    {
+        if (expiresAt is { } value && publishedAt is { } published && value < published)
+        {
+            dropped.Add($"vencimiento '{value:O}' anterior a la publicación");
+            return null;
+        }
+
+        return expiresAt;
     }
 
     private static DateTimeOffset? CleanPublishedAt(DateTimeOffset? publishedAt, DateTimeOffset now, List<string> dropped)

@@ -85,6 +85,26 @@ public sealed class ApplicationsEndpointsTests : IClassFixture<JobsApiFixture>
     }
 
     [Fact]
+    public async Task APP_009_closed_posting_shows_notice_and_changes_nothing()
+    {
+        ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["himalayas"] });
+        DateTimeOffset expires = NowUtc.AddHours(1);
+        _api.Himalayas.Returns(Offer("himalayas", "c1", Company()) with { ExpiresAt = expires });
+        RunDetail run = await Client.RunOkAsync(profile.Id);
+        ApplicationDetail applied = await Client.MarkAsync(Mark(run, "himalayas")).OkAsync();
+        applied.Summary.Closed.Should().BeNull("todavía está abierta");
+
+        _api.Clock.Advance(TimeSpan.FromHours(2));
+        ApplicationDetail after = await Client.DetailAsync(applied.Summary.Id);
+
+        after.Summary.Closed.Should().Be(new ClosedNotice("Fuente himalayas", expires));
+        after.Summary.Should().BeEquivalentTo(applied.Summary, o => o.Excluding(s => s.Closed).Excluding(s => s.DaysSinceActivity),
+            "cerrar la oferta no cambia estado, archivo ni reloj (APP-009)");
+        after.Events.Should().HaveCount(applied.Events.Count);
+        (await Client.ListAsync()).Single(a => a.Id == applied.Summary.Id).Closed.Should().Be(new ClosedNotice("Fuente himalayas", expires));
+    }
+
+    [Fact]
     public async Task APP_001_same_group_is_marked_once()
     {
         ProfileDetail profile = await CreateProfileAsync(d => d with { Sources = ["himalayas", "jobicy"] });

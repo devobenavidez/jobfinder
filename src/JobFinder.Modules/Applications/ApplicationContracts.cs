@@ -30,9 +30,14 @@ public sealed record ApplicationContent(
     SalaryRange? Salary, string? Seniority, Uri? DetailUrl, DateTimeOffset? PublishedAt);
 
 /// <summary>Postulación en la lista (ordenada por último cambio).</summary>
+/// <remarks><c>Closed</c>: la oferta desde la que se postuló cerró en su fuente (APP-009); solo informa.</remarks>
 public sealed record ApplicationSummary(
     Guid Id, ApplicationOrigin Origin, string Title, string Company, string? SourceName, ApplicationStatus Status,
-    DateTimeOffset AppliedAt, DateTimeOffset LastActivityAt, int DaysSinceActivity, bool Stale, bool Archived, Guid? ProfileId);
+    DateTimeOffset AppliedAt, DateTimeOffset LastActivityAt, int DaysSinceActivity, bool Stale, bool Archived, Guid? ProfileId,
+    ClosedNotice? Closed = null);
+
+/// <summary>"La oferta cerró en &lt;fuente&gt; el &lt;fecha&gt;" (APP-009, JOB-016).</summary>
+public sealed record ClosedNotice(string SourceName, DateTimeOffset ClosedAt);
 
 /// <summary>Un cambio del historial.</summary>
 public sealed record ApplicationEventItem(Guid Id, DateTimeOffset At, ApplicationEventKind Kind, ApplicationStatus? FromStatus, ApplicationStatus? ToStatus, string? Note);

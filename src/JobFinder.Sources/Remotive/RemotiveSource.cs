@@ -28,7 +28,9 @@ public sealed partial class RemotiveSource(SourceDependencies dependencies) : Js
         new Attribution("Ofertas de Remotive", new Uri("https://remotive.com")),
         null,
         // 4 llamadas al día: una cada 6 h.
-        new CachePolicy(TimeSpan.FromHours(6), null));
+        new CachePolicy(TimeSpan.FromHours(6), null),
+        // ADR-011: se pide la categoría entera; Map rechaza una respuesta parcial.
+        ListingIsComplete: true);
 
     /// <inheritdoc />
     protected override HttpRequestMessage BuildRequest(SourceQuery query) =>
@@ -41,6 +43,12 @@ public sealed partial class RemotiveSource(SourceDependencies dependencies) : Js
         if (response.Jobs is null)
         {
             throw new SourceResponseException(Descriptor.Id, "la respuesta no trae la lista 'jobs'");
+        }
+
+        // ListingIsComplete (ADR-011): solo con la categoría completa lo que falta ya no está publicado.
+        if (response.JobCount is not { } count || response.TotalJobCount is not { } total || count != total)
+        {
+            throw new SourceResponseException(Descriptor.Id, "respuesta parcial: job-count distinto de total-job-count");
         }
 
         return response.Jobs.Select(job => job is null ? null! : MapJob(job));

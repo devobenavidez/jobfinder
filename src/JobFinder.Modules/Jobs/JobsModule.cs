@@ -20,7 +20,9 @@ public static class JobsModule
         services.AddSingleton<SearchRunGate>();
         services.AddScoped<SearchRunner>();
         services.AddScoped<PostingRetirement>();
+        services.AddScoped<PostingStatusCheck>();
         services.AddHostedService<PostingRetirementService>();
+        services.AddHostedService<PostingStatusCheckService>();
         return services;
     }
 
@@ -32,6 +34,7 @@ public static class JobsModule
             .WithTags("Searches").WithName("ListSearchRuns").WithSummary("Ejecuciones del perfil, la más reciente primero");
         endpoints.MapGet("/api/runs/{runId:guid}", GetAsync)
             .WithTags("Searches").WithName("GetSearchRun").WithSummary("Resultados de una ejecución");
+        endpoints.MapJobsLists();
         return endpoints;
     }
 

@@ -69,6 +69,24 @@ internal static class RunReads
             .Where(a => a.GroupId != null && groupIds.Contains(a.GroupId.Value))
             .ToDictionaryAsync(a => a.GroupId!.Value, a => new RunApplication(a.Id, a.Status), cancellationToken)
             .ConfigureAwait(false);
+        // JOB-014: cómo está hoy cada oferta (oculta, empresa bloqueada, cerrada).
+        Exclusions exclusions = await Exclusions.LoadAsync(db, cancellationToken).ConfigureAwait(false);
+        Guid[] postingIds = [.. run.Results.SelectMany(r => r.PostingIds).Distinct()];
+        DateTimeOffset now = clock.GetUtcNow();
+        HashSet<Guid> existing = [];
+        HashSet<Guid> closed = [];
+        foreach (var p in await db.JobPostings.AsNoTracking()
+            .Where(p => postingIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.ClosedAt, p.ExpiresAt })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false))
+        {
+            existing.Add(p.Id);
+            if (Closure.IsClosed(new StoredPosting { ClosedAt = p.ClosedAt, ExpiresAt = p.ExpiresAt }, now))
+            {
+                closed.Add(p.Id);
+            }
+        }
 
         List<RunResultItem> items = [.. run.Results
             .Select(result => new RunResultItem(
@@ -82,7 +100,18 @@ internal static class RunReads
                 firstSeen.GetValueOrDefault(result.GroupId, run.StartedAt),
                 visibility.Links(result),
                 applications.GetValueOrDefault(result.GroupId)))
-            .Where(item => item.Postings.Count > 0)];
+            .Where(item => item.Postings.Count > 0)
+            .Select(item =>
+            {
+                List<Guid> known = [.. run.Results.Single(r => r.GroupId == item.GroupId).PostingIds.Where(existing.Contains)];
+                return item with
+                {
+                    Hidden = exclusions.HidesGroup(item.GroupId),
+                    CompanyBlocked = item.Postings.Any(link => exclusions.BlocksCompany(link.Company)),
+                    // Cerrada si todas sus ofertas que siguen guardadas lo están (lo retirado no cuenta).
+                    Closed = known.Count > 0 && known.All(closed.Contains),
+                };
+            })];
         items = ResultOrder.Sort(items);
 
         return new RunDetail(Summary(run, items.Count, items.Count(i => i.IsNew)), items);

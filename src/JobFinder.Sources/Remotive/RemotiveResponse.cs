@@ -5,9 +5,11 @@ namespace JobFinder.Sources.Remotive;
 /// <summary>Respuesta de <c>GET /api/remote-jobs</c> (https://github.com/remotive-com/remote-jobs-api).</summary>
 /// <param name="JobCount">Ofertas en la respuesta.</param>
 /// <param name="Jobs">Ofertas activas, publicadas con 24 h de retraso.</param>
+/// <param name="TotalJobCount">Total de la categoría; igual a JobCount si la respuesta está completa (ADR-011).</param>
 public sealed record RemotiveResponse(
     [property: JsonPropertyName("job-count")] int? JobCount,
-    IReadOnlyList<RemotiveJob?>? Jobs);
+    IReadOnlyList<RemotiveJob?>? Jobs,
+    [property: JsonPropertyName("total-job-count")] int? TotalJobCount = null);
 
 /// <summary>Una oferta de Remotive.</summary>
 /// <param name="Id">Id numérico estable.</param>

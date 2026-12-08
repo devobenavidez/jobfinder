@@ -40,6 +40,17 @@ confirmar en ese plazo se retira (— = los términos no fijan límite).
 | `jobicy` | 1 h | — | Una pasada automatizada por hora como máximo |
 | `remotive` | 6 h | — | Máx. 4 llamadas al día |
 
+## Ofertas cerradas (ADR-011)
+
+Una oferta se da por cerrada solo con datos de la API; nunca se pide su página.
+
+| Id | Vencimiento (`ExpiresAt`) | Consulta de estado | Listado completo |
+|---|---|---|---|
+| `himalayas` | `expiryDate` | — | No (búsqueda por palabra clave) |
+| `getonbrd` | — | — | No (se retira a las 24 h, ADR-009) |
+| `jobicy` | `expiryDate` | `/api/jobs/status`: lotes de 100, hasta 10 lotes/hora, pasada horaria fuera del minuto 00; `unknown` no cierra | No (su spec: desaparecer del feed no prueba el cierre) |
+| `remotive` | — | — | Sí: pide la categoría entera; si `job-count` ≠ `total-job-count`, la respuesta se rechaza |
+
 ## ATS por empresa (todas las ofertas de una empresa)
 
 | Id | Endpoint | Key | Campo de apply | Notas | Estado |

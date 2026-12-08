@@ -3,6 +3,7 @@
 
 import { ApplicationOrigin } from '../models/application-origin';
 import { ApplicationStatus } from '../models/application-status';
+import { ClosedNotice } from '../models/closed-notice';
 
 /**
  * Postulación en la lista (ordenada por último cambio).
@@ -10,6 +11,7 @@ import { ApplicationStatus } from '../models/application-status';
 export interface ApplicationSummary {
   appliedAt: string;
   archived: boolean;
+  closed?: (null | ClosedNotice);
   company: string;
   daysSinceActivity: number;
   id: string;

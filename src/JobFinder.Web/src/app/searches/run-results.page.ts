@@ -19,10 +19,19 @@ import { RunResultItem } from '@api/models/run-result-item';
 import { SourceRunStatus } from '@api/models/source-run-status';
 import { appliedBadge } from '../applications/application-text';
 import { ApplicationsStore } from '../applications/applications.store';
+import { ExclusionsStore } from './exclusions.store';
 import { modeLabel, placeLabel, sameOffer, sourceStatusLabel } from './search-text';
 import { SearchRunsStore } from './search-runs.store';
 
 type SortBy = 'score' | 'firstSeen';
+
+/** Ocultar la oferta o bloquear su empresa, esperando confirmación en la tarjeta (JOB-012, JOB-013). */
+interface Excluding {
+  groupId: string;
+  kind: 'hide' | 'block';
+  company: string;
+  reason: string;
+}
 
 /** Enlace que espera que el usuario confirme título y empresa (APP-007). */
 interface Confirming {
@@ -44,7 +53,7 @@ interface Confirming {
     <section class="flex flex-col gap-4">
       <a mat-button [routerLink]="['/profiles', id()]" class="self-start">← Perfil</a>
 
-      @if (store.error() ?? applications.error(); as error) {
+      @if (store.error() ?? applications.error() ?? exclusions.error(); as error) {
         <p role="alert" class="rounded-md bg-error/10 p-3 text-error-ink">{{ error }}</p>
       }
 
@@ -106,7 +115,20 @@ interface Confirming {
           >
             Solo nuevas
           </mat-checkbox>
+          <a mat-button routerLink="/hidden" data-testid="hidden-link" class="ml-auto"
+            >Ocultas y bloqueadas</a
+          >
         </div>
+
+        @if (blockedNotice(); as notice) {
+          <p
+            data-testid="blocked-notice"
+            role="status"
+            class="rounded-md bg-info/15 p-3 text-info-ink"
+          >
+            {{ notice }}
+          </p>
+        }
 
         @if (visible().length === 0) {
           <p class="text-fg-secondary">No hay ofertas que mostrar.</p>
@@ -132,6 +154,27 @@ interface Confirming {
                           class="rounded-full bg-success/15 px-2 text-sm text-success-ink hover:underline"
                           [routerLink]="['/applications', applied.id]"
                           >{{ badge(applied.status) }}</a
+                        >
+                      }
+                      @if (item.hidden) {
+                        <span
+                          data-testid="mark-hidden"
+                          class="rounded-full bg-surface-muted px-2 text-sm text-fg"
+                          >Oculta</span
+                        >
+                      }
+                      @if (item.companyBlocked) {
+                        <span
+                          data-testid="mark-blocked"
+                          class="rounded-full bg-surface-muted px-2 text-sm text-fg"
+                          >Empresa bloqueada</span
+                        >
+                      }
+                      @if (item.closed) {
+                        <span
+                          data-testid="mark-closed"
+                          class="rounded-full bg-warning/15 px-2 text-sm text-warning-ink"
+                          >Cerrada</span
                         >
                       }
                       @if (item.isNew) {
@@ -206,6 +249,77 @@ interface Confirming {
                       </li>
                     }
                   </ul>
+
+                  <div class="flex flex-wrap gap-2">
+                    @if (!item.application && !item.hidden) {
+                      <button
+                        mat-button
+                        type="button"
+                        data-testid="hide"
+                        [disabled]="exclusions.saving()"
+                        (click)="startExcluding(item, 'hide')"
+                      >
+                        Ocultar
+                      </button>
+                    }
+                    @if (!item.companyBlocked) {
+                      <button
+                        mat-button
+                        type="button"
+                        data-testid="block"
+                        [disabled]="exclusions.saving()"
+                        (click)="startExcluding(item, 'block')"
+                      >
+                        Bloquear empresa
+                      </button>
+                    }
+                  </div>
+
+                  @if (excluding(); as x) {
+                    @if (x.groupId === item.groupId) {
+                      <form
+                        data-testid="exclude-form"
+                        class="flex flex-col gap-2 rounded-md border border-border p-3"
+                        (submit)="$event.preventDefault(); exclude()"
+                      >
+                        @if (x.kind === 'hide') {
+                          <p class="text-sm text-fg-secondary">
+                            No volverá a aparecer en tus búsquedas, en ningún perfil. Puedes
+                            deshacerlo en "Ocultas y bloqueadas".
+                          </p>
+                          <label class="flex flex-col text-sm text-fg-secondary"
+                            >Motivo (opcional)
+                            <input
+                              data-testid="hide-reason"
+                              maxlength="500"
+                              class="rounded-md border border-border bg-surface p-1 text-fg"
+                              [value]="x.reason"
+                              (input)="excluding.set({ ...x, reason: $any($event.target).value })"
+                            />
+                          </label>
+                        } @else {
+                          <p class="text-sm text-fg-secondary">
+                            Ninguna oferta de {{ x.company }} volverá a aparecer en tus búsquedas.
+                            Tus postulaciones no cambian. Puedes deshacerlo en "Ocultas y
+                            bloqueadas".
+                          </p>
+                        }
+                        <div class="flex gap-2">
+                          <button
+                            mat-flat-button
+                            type="submit"
+                            data-testid="exclude-confirm"
+                            [disabled]="exclusions.saving()"
+                          >
+                            {{ x.kind === 'hide' ? 'Ocultar oferta' : 'Bloquear ' + x.company }}
+                          </button>
+                          <button mat-button type="button" (click)="excluding.set(null)">
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    }
+                  }
 
                   @if (confirming(); as c) {
                     @if (c.groupId === item.groupId) {
@@ -300,6 +414,10 @@ export class RunResultsPage {
   protected readonly store = inject(SearchRunsStore);
   protected readonly applications = inject(ApplicationsStore);
   protected readonly confirming = signal<Confirming | null>(null);
+  protected readonly exclusions = inject(ExclusionsStore);
+  protected readonly excluding = signal<Excluding | null>(null);
+  /** Tras bloquear: cuántas postulaciones tiene la empresa, que no cambian (JOB-012). */
+  protected readonly blockedNotice = signal<string | null>(null);
   protected readonly badge = appliedBadge;
 
   /** Errores de validación de la API al confirmar título y empresa (APP-007). */
@@ -350,6 +468,33 @@ export class RunResultsPage {
     void this.save(item.groupId, posting, null, null);
   }
 
+  protected startExcluding(item: RunResultItem, kind: Excluding['kind']): void {
+    this.exclusions.clearError();
+    this.confirming.set(null);
+    this.excluding.set({
+      groupId: item.groupId,
+      kind,
+      company: item.postings[0].company,
+      reason: '',
+    });
+  }
+
+  /** Oculta (JOB-013) o bloquea (JOB-012); la ejecución se relee para mostrar las marcas (JOB-014). */
+  protected async exclude(): Promise<void> {
+    const x = this.excluding();
+    if (!x) return;
+    if (x.kind === 'hide') {
+      if (!(await this.exclusions.hide(x.groupId, x.reason.trim() || null))) return;
+      this.blockedNotice.set(null);
+    } else {
+      const blocked = await this.exclusions.block(x.company);
+      if (!blocked) return;
+      this.blockedNotice.set(blockedNotice(blocked.companyName, blocked.applications));
+    }
+    this.excluding.set(null);
+    await this.store.refreshRun();
+  }
+
   protected edit(change: Partial<Pick<Confirming, 'title' | 'company'>>): void {
     const current = this.confirming();
     if (current) this.confirming.set({ ...current, ...change });
@@ -388,4 +533,12 @@ export class RunResultsPage {
       : null;
     return sourceStatusLabel(status, startedAt, until);
   }
+}
+
+/** Aviso tras bloquear una empresa (JOB-012): sus postulaciones nunca cambian. */
+export function blockedNotice(company: string, applications: number): string {
+  const base = `Bloqueaste a ${company}: sus ofertas no aparecerán en tus próximas búsquedas.`;
+  if (applications === 0) return base;
+  const count = applications === 1 ? 'una postulación' : `${applications} postulaciones`;
+  return `${base} Tiene ${count}; no cambia${applications === 1 ? '' : 'n'}.`;
 }

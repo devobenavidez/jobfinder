@@ -10,9 +10,10 @@ namespace JobFinder.Sources.Jobicy;
 /// 3 h de retraso. Sin key. Términos: citar a Jobicy con enlace, aplicar por el <c>url</c> que da la API
 /// y no iniciar más de una pasada automatizada por hora (docs/sources.md).
 /// </summary>
-public sealed partial class JobicySource(SourceDependencies dependencies) : JsonApiSource<JobicyResponse>(dependencies)
+public sealed partial class JobicySource(SourceDependencies dependencies) : JsonApiSource<JobicyResponse>(dependencies), IJobStatusSource
 {
     private const string SearchUrl = "https://jobicy.com/api/jobs?count=100";
+    private const string StatusUrl = "https://jobicy.com/api/jobs/status";
     private const int MaxTagLength = 140;
 
     /// <inheritdoc />
@@ -25,7 +26,32 @@ public sealed partial class JobicySource(SourceDependencies dependencies) : Json
         new Attribution("Ofertas de Jobicy", new Uri("https://jobicy.com")),
         null,
         // Una pasada por hora como máximo: reusar menos de eso no ahorra llamadas.
-        new CachePolicy(TimeSpan.FromHours(1), null));
+        new CachePolicy(TimeSpan.FromHours(1), null),
+        // /api/jobs/status (SRC-016): gratis, 1-100 ids por petición; "start routine status synchronization
+        // hourly or less frequently; sequential batches in a pass are allowed". La pasada horaria la
+        // programa Jobs; el límite propio deja hasta 10 lotes (1.000 ofertas) por hora.
+        new StatusCheckPolicy(100, new RateLimitPolicy(10, TimeSpan.FromHours(1)), AvoidMinuteZero: true));
+
+    /// <inheritdoc />
+    public Task<IReadOnlyDictionary<string, PostingStatus>> GetStatusesAsync(
+        IReadOnlyCollection<string> externalIds, CancellationToken cancellationToken) =>
+        CheckStatusesAsync<JobicyStatusResponse>(externalIds, BuildStatusRequest, MapStatuses, cancellationToken);
+
+    private static HttpRequestMessage BuildStatusRequest(IReadOnlyList<string> ids) =>
+        new(HttpMethod.Get, new Uri($"{StatusUrl}?ids={string.Join(',', ids.Select(Uri.EscapeDataString))}"));
+
+    /// <summary>"unknown" o un valor nuevo nunca cierran una oferta (ADR-011).</summary>
+    private static IEnumerable<KeyValuePair<string, PostingStatus>> MapStatuses(JobicyStatusResponse response) =>
+        (response.Jobs ?? [])
+            .Where(job => job?.Id is not null)
+            .Select(job => KeyValuePair.Create(
+                job!.Id!.Value.ToString(CultureInfo.InvariantCulture),
+                job.Status?.Trim().ToLowerInvariant() switch
+                {
+                    "active" => PostingStatus.Open,
+                    "closed" => PostingStatus.Closed,
+                    _ => PostingStatus.Unknown,
+                }));
 
     /// <inheritdoc />
     protected override HttpRequestMessage BuildRequest(SourceQuery query)
@@ -94,7 +120,8 @@ public sealed partial class JobicySource(SourceDependencies dependencies) : Json
             Salary(job),
             SeniorityOf(job.JobLevelSlugs),
             job.PubDate,
-            Extra(job));
+            Extra(job),
+            job.ExpiryDate); // SRC-015: vencimiento que da la API
     }
 
     /// <summary>Cada parte de <c>jobGeo</c> es región conocida, país o se quita con log (SRC-001).</summary>
@@ -173,11 +200,6 @@ public sealed partial class JobicySource(SourceDependencies dependencies) : Json
         var extra = new Dictionary<string, string>(StringComparer.Ordinal);
         AddList(extra, "jobType", job.JobType);
         AddList(extra, "industry", job.JobIndustry);
-        if (job.ExpiryDate is { } expires)
-        {
-            extra["expiresAt"] = expires.ToString("O", CultureInfo.InvariantCulture);
-        }
-
         if (!string.IsNullOrWhiteSpace(job.CompanySlug))
         {
             extra["companySlug"] = job.CompanySlug.Trim();

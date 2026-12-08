@@ -31,10 +31,19 @@ public sealed class HimalayasMappingTests
         nagarro.PublishedAt.Should().Be(DateTimeOffset.FromUnixTimeSeconds(1796058639));
         nagarro.ApplyUrl.Should().Be(new Uri(Nagarro + "?utm_source=api"), "los términos exigen applicationLink sin cambios");
         nagarro.DetailUrl.Should().BeNull();
-        nagarro.Extra.Should().Contain("employmentType", "Full Time").And.Contain("companySlug", "nagarro");
+        nagarro.Extra.Should().Contain("employmentType", "Full Time").And.Contain("companySlug", "nagarro").And.NotContainKey("expiresAt");
 
         postings.Single(p => p.ExternalId == MindTech).Seniority.Should().Be(Seniority.Junior);
         postings.Single(p => p.ExternalId == Somnio).Extra.Should().Contain("employmentType", "Contractor");
+    }
+
+    [Fact]
+    public async Task SRC_015_himalayas_maps_expiry_date()
+    {
+        List<JobPosting> postings = await SearchFixtureAsync();
+
+        postings.Single(p => p.ExternalId == Nagarro).ExpiresAt.Should().Be(DateTimeOffset.FromUnixTimeSeconds(1801242639));
+        postings.Should().AllSatisfy(p => p.ExpiresAt.Should().NotBeNull("el fixture real trae expiryDate en todas"));
     }
 
     [Fact]

@@ -40,3 +40,12 @@ public sealed record JobicyJob(
     decimal? SalaryMax,
     string? SalaryCurrency,
     string? SalaryPeriod);
+
+/// <summary>Respuesta de <c>/api/jobs/status</c> (SRC-016): un estado por id pedido.</summary>
+/// <param name="Jobs">Estados devueltos.</param>
+public sealed record JobicyStatusResponse(IReadOnlyList<JobicyJobStatus?>? Jobs);
+
+/// <summary>Estado de una oferta en Jobicy.</summary>
+/// <param name="Id">Id de Jobicy.</param>
+/// <param name="Status"><c>active</c>, <c>closed</c> o <c>unknown</c> (este último no confirma el cierre).</param>
+public sealed record JobicyJobStatus(long? Id, string? Status);

@@ -56,6 +56,35 @@ public abstract partial class JobSourceContractTests<TSource> where TSource : IJ
     }
 
     [Fact]
+    public void SRC_016_status_policy_matches_the_capability()
+    {
+        using var host = Host("ok.json");
+        TSource source = host.Source<TSource>();
+        StatusCheckPolicy? policy = source.Descriptor.StatusCheck;
+
+        if (source is IJobStatusSource)
+        {
+            policy.Should().NotBeNull("quien consulta estado declara sus términos (ADR-011)");
+            policy!.BatchSize.Should().BePositive();
+            policy.RateLimit.Permits.Should().BePositive();
+            policy.RateLimit.Window.Should().BePositive();
+        }
+        else
+        {
+            policy.Should().BeNull("sin consulta de estado no hay términos que declarar");
+        }
+    }
+
+    [Fact]
+    public async Task SRC_015_expiry_is_never_before_publication()
+    {
+        List<JobPosting> postings = await SearchAsync("ok.json");
+
+        postings.Where(p => p.ExpiresAt is not null && p.PublishedAt is not null)
+            .Should().AllSatisfy(p => p.ExpiresAt.Should().BeOnOrAfter(p.PublishedAt!.Value));
+    }
+
+    [Fact]
     public async Task SRC_008_valid_fixture_loses_no_postings()
     {
         List<JobPosting> postings = await SearchAsync("ok.json");

@@ -10,14 +10,28 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { blockCompany } from '../fn/searches/block-company';
+import { BlockCompany$Params } from '../fn/searches/block-company';
+import { BlockedCompanyItem } from '../models/blocked-company-item';
 import { getSearchRun } from '../fn/searches/get-search-run';
 import { GetSearchRun$Params } from '../fn/searches/get-search-run';
+import { HiddenGroupItem } from '../models/hidden-group-item';
+import { hideGroup } from '../fn/searches/hide-group';
+import { HideGroup$Params } from '../fn/searches/hide-group';
+import { listBlockedCompanies } from '../fn/searches/list-blocked-companies';
+import { ListBlockedCompanies$Params } from '../fn/searches/list-blocked-companies';
+import { listHiddenGroups } from '../fn/searches/list-hidden-groups';
+import { ListHiddenGroups$Params } from '../fn/searches/list-hidden-groups';
 import { listSearchRuns } from '../fn/searches/list-search-runs';
 import { ListSearchRuns$Params } from '../fn/searches/list-search-runs';
 import { RunDetail } from '../models/run-detail';
 import { runSearch } from '../fn/searches/run-search';
 import { RunSearch$Params } from '../fn/searches/run-search';
 import { RunSummary } from '../models/run-summary';
+import { unblockCompany } from '../fn/searches/unblock-company';
+import { UnblockCompany$Params } from '../fn/searches/unblock-company';
+import { unhideGroup } from '../fn/searches/unhide-group';
+import { UnhideGroup$Params } from '../fn/searches/unhide-group';
 
 @Injectable({ providedIn: 'root' })
 export class SearchesService extends BaseService {
@@ -127,6 +141,216 @@ export class SearchesService extends BaseService {
     const resp = this.getSearchRun$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<RunDetail>): RunDetail => r.body)
+    );
+  }
+
+  /** Path part for operation `listBlockedCompanies()` */
+  static readonly ListBlockedCompaniesPath = '/api/blocked-companies';
+
+  /**
+   * Empresas bloqueadas, con sus postulaciones (JOB-012).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `listBlockedCompanies()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listBlockedCompanies$Response(params?: ListBlockedCompanies$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<BlockedCompanyItem>>> {
+    const obs = listBlockedCompanies(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Empresas bloqueadas, con sus postulaciones (JOB-012).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `listBlockedCompanies$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listBlockedCompanies(params?: ListBlockedCompanies$Params, context?: HttpContext): Observable<Array<BlockedCompanyItem>> {
+    const resp = this.listBlockedCompanies$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<BlockedCompanyItem>>): Array<BlockedCompanyItem> => r.body)
+    );
+  }
+
+  /** Path part for operation `blockCompany()` */
+  static readonly BlockCompanyPath = '/api/blocked-companies';
+
+  /**
+   * Bloquea una empresa en todas las búsquedas (JOB-012).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `blockCompany()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  blockCompany$Response(params: BlockCompany$Params, context?: HttpContext): Observable<StrictHttpResponse<BlockedCompanyItem>> {
+    const obs = blockCompany(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Bloquea una empresa en todas las búsquedas (JOB-012).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `blockCompany$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  blockCompany(params: BlockCompany$Params, context?: HttpContext): Observable<BlockedCompanyItem> {
+    const resp = this.blockCompany$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<BlockedCompanyItem>): BlockedCompanyItem => r.body)
+    );
+  }
+
+  /** Path part for operation `unblockCompany()` */
+  static readonly UnblockCompanyPath = '/api/blocked-companies/{id}';
+
+  /**
+   * Desbloquea una empresa.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `unblockCompany()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  unblockCompany$Response(params: UnblockCompany$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
+    const obs = unblockCompany(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Desbloquea una empresa.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `unblockCompany$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  unblockCompany(params: UnblockCompany$Params, context?: HttpContext): Observable<void> {
+    const resp = this.unblockCompany$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<void>): void => r.body)
+    );
+  }
+
+  /** Path part for operation `listHiddenGroups()` */
+  static readonly ListHiddenGroupsPath = '/api/hidden-groups';
+
+  /**
+   * Ofertas ocultas (JOB-013).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `listHiddenGroups()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listHiddenGroups$Response(params?: ListHiddenGroups$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<HiddenGroupItem>>> {
+    const obs = listHiddenGroups(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Ofertas ocultas (JOB-013).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `listHiddenGroups$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listHiddenGroups(params?: ListHiddenGroups$Params, context?: HttpContext): Observable<Array<HiddenGroupItem>> {
+    const resp = this.listHiddenGroups$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<HiddenGroupItem>>): Array<HiddenGroupItem> => r.body)
+    );
+  }
+
+  /** Path part for operation `hideGroup()` */
+  static readonly HideGroupPath = '/api/hidden-groups';
+
+  /**
+   * Oculta una oferta en todas las búsquedas (JOB-013).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `hideGroup()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  hideGroup$Response(params: HideGroup$Params, context?: HttpContext): Observable<StrictHttpResponse<HiddenGroupItem>> {
+    const obs = hideGroup(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Oculta una oferta en todas las búsquedas (JOB-013).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `hideGroup$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  hideGroup(params: HideGroup$Params, context?: HttpContext): Observable<HiddenGroupItem> {
+    const resp = this.hideGroup$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<HiddenGroupItem>): HiddenGroupItem => r.body)
+    );
+  }
+
+  /** Path part for operation `unhideGroup()` */
+  static readonly UnhideGroupPath = '/api/hidden-groups/{groupId}';
+
+  /**
+   * Vuelve a mostrar una oferta.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `unhideGroup()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  unhideGroup$Response(params: UnhideGroup$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
+    const obs = unhideGroup(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Vuelve a mostrar una oferta.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `unhideGroup$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  unhideGroup(params: UnhideGroup$Params, context?: HttpContext): Observable<void> {
+    const resp = this.unhideGroup$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<void>): void => r.body)
     );
   }
 

@@ -159,3 +159,25 @@ sale (ADR-009). El almacén en base gana sobre el de memoria sin importar el ord
 `docs/sources.md` (Get on Board: 1 h y 24 h).
 - **Feature:** JF-005
 - **Test:** `SRC_014_every_source_declares_cache_policy` · `SRC_014_cache_policy_matches_catalog`
+
+### SRC-015 — La fecha de vencimiento solo se publica si la API la da
+Himalayas y Jobicy mapean `expiryDate` a `JobPosting.ExpiresAt`; el resto queda vacío (SRC-001). La
+clase base vacía un vencimiento anterior a la publicación.
+- **Feature:** JF-010
+- **Test:** `SRC_015_himalayas_maps_expiry_date` · `SRC_015_jobicy_maps_expiry_date` ·
+  `SRC_015_getonbrd_without_expiry_leaves_it_empty` · `SRC_015_remotive_without_expiry_leaves_it_empty` ·
+  `SRC_015_expiry_is_never_before_publication` *(suite)* · `SRC_015_expiry_before_publication_is_dropped` ·
+  `SRC_015_consistent_expiry_is_kept`
+
+### SRC-016 — Una fuente puede ofrecer consulta de estado con su propio límite
+`IJobStatusSource.GetStatusesAsync` responde `Open`, `Closed` o `Unknown` por oferta y respeta los
+términos declarados en `StatusCheckPolicy(BatchSize, RateLimit, AvoidMinuteZero)`. Jobicy:
+`/api/jobs/status`, lotes de hasta 100, 10 lotes/hora, nunca en el minuto 00. El rate limit usa la
+clave `<id>/status`, independiente del cupo de búsqueda. Una fuente declara `StatusCheck` solo si
+implementa `IJobStatusSource`, y los términos del catálogo (`docs/sources.md`, sección "Ofertas
+cerradas") coinciden con el código.
+- **Feature:** JF-010
+- **Test:** `SRC_016_jobicy_status_maps_active_closed_unknown` · `SRC_016_jobicy_closed_and_missing_ids` ·
+  `SRC_016_status_batches_at_most_100` · `SRC_016_status_has_its_own_rate_limit` ·
+  `SRC_016_status_failures_are_typed` · `SRC_016_status_policy_matches_the_capability` *(suite)* ·
+  `SRC_016_closure_capabilities_match_catalog`

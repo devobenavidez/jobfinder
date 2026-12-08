@@ -37,12 +37,47 @@ internal static class ApplicationReads
     public static int StaleAfterDays(Dictionary<Guid, int> byProfile, Guid? profileId) =>
         profileId is { } id && byProfile.TryGetValue(id, out int days) ? days : ApplicationStates.DefaultStaleAfterDays;
 
-    public static ApplicationSummary Summary(Application a, DateTimeOffset now, int staleAfterDays) => new(
+    public static ApplicationSummary Summary(Application a, DateTimeOffset now, int staleAfterDays, ClosedNotice? closed = null) => new(
         a.Id, a.Origin, a.Title, a.Company, a.SourceName, a.Status, a.AppliedAt, a.LastActivityAt,
         ApplicationStates.DaysSince(a.LastActivityAt, now),
         ApplicationStates.IsStale(a.Status, a.LastActivityAt, now, staleAfterDays),
         a.ArchivedAt is not null,
-        a.ProfileId);
+        a.ProfileId,
+        closed);
+
+    /// <summary>
+    /// APP-009: aviso por postulación cuya oferta de origen (grupo + fuente) está cerrada (JOB-016). Se
+    /// calcula al leer: la postulación no guarda nada ni cambia.
+    /// </summary>
+    public static async Task<Dictionary<Guid, ClosedNotice>> ClosedAsync(
+        JobFinderDbContext db, IReadOnlyCollection<Application> applications, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var fromSearch = applications.Where(a => a.GroupId is not null && a.SourceId is not null).ToList();
+        Guid[] groups = [.. fromSearch.Select(a => a.GroupId!.Value).Distinct()];
+        if (groups.Length == 0)
+        {
+            return [];
+        }
+
+        var postings = await db.JobPostings.AsNoTracking()
+            .Where(p => groups.Contains(p.GroupId) && (p.ClosedAt != null || p.ExpiresAt <= now))
+            .Select(p => new { p.GroupId, p.SourceId, p.ClosedAt, p.ExpiresAt })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var notices = new Dictionary<Guid, ClosedNotice>();
+        foreach (Application a in fromSearch)
+        {
+            var closed = postings.FirstOrDefault(p => p.GroupId == a.GroupId && p.SourceId == a.SourceId);
+            if (closed is not null)
+            {
+                // Vencida: la fecha es su vencimiento; si no, cuando se supo que cerró.
+                DateTimeOffset at = closed.ExpiresAt is { } expires && expires <= now && (closed.ClosedAt is null || expires <= closed.ClosedAt) ? expires : closed.ClosedAt!.Value;
+                notices[a.Id] = new ClosedNotice(a.SourceName ?? a.SourceId!, at);
+            }
+        }
+
+        return notices;
+    }
 
     public static async Task<ApplicationDetail?> DetailAsync(
         JobFinderDbContext db, IEnumerable<IJobSource> sources, TimeProvider clock, Guid id, CancellationToken cancellationToken)
@@ -63,8 +98,10 @@ internal static class ApplicationReads
             : null;
         (ApplicationContent? content, string? notice) = await ContentAsync(db, [.. sources.Select(s => s.Descriptor)], now, application, cancellationToken).ConfigureAwait(false);
 
+        Dictionary<Guid, ClosedNotice> closed = await ClosedAsync(db, [application], now, cancellationToken).ConfigureAwait(false);
+
         return new ApplicationDetail(
-            Summary(application, now, staleAfterDays),
+            Summary(application, now, staleAfterDays, closed.GetValueOrDefault(application.Id)),
             application.GroupId,
             application.SourceId,
             application.ApplyUrl is null ? null : new Uri(application.ApplyUrl),

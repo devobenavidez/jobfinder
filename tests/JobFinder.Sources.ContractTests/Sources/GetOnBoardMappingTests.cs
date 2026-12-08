@@ -47,6 +47,14 @@ public sealed class GetOnBoardMappingTests
     }
 
     [Fact]
+    public async Task SRC_015_getonbrd_without_expiry_leaves_it_empty()
+    {
+        List<JobPosting> postings = await SearchFixtureAsync();
+
+        postings.Should().NotBeEmpty().And.AllSatisfy(p => p.ExpiresAt.Should().BeNull("la API no da vencimiento (SRC-001)"));
+    }
+
+    [Fact]
     public async Task SRC_005_getonbrd_description_joins_sections_with_their_headlines()
     {
         JobPosting alluxi = (await SearchFixtureAsync()).Single(p => p.ExternalId == Alluxi);

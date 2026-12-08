@@ -10,10 +10,13 @@ import { ScoreFactor } from '../models/score-factor';
  */
 export interface RunResultItem {
   application?: (null | RunApplication);
+  closed?: boolean;
+  companyBlocked?: boolean;
   eligibilityConfirmed: boolean;
   factors: Array<ScoreFactor>;
   firstSeenAt: string;
   groupId: string;
+  hidden?: boolean;
   isNew: boolean;
   postings: Array<PostingLink>;
   score: number;

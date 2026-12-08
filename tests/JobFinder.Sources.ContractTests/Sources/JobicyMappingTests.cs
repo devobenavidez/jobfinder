@@ -11,6 +11,16 @@ namespace JobFinder.Sources.ContractTests.Sources;
 public sealed class JobicyMappingTests
 {
     [Fact]
+    public async Task SRC_015_jobicy_maps_expiry_date()
+    {
+        using var host = new SourceTestHost(new FixtureHandler("jobicy", "ok.json"), null, null, typeof(JobicySource).Assembly);
+        List<JobPosting> postings = await SourceTestHost.CollectAsync(host.Source<JobicySource>(), SourceQuery.Empty, TestContext.Current.CancellationToken);
+
+        postings.Single(p => p.ExternalId == "165500").ExpiresAt.Should().Be(new DateTimeOffset(2027, 1, 1, 23, 59, 59, TimeSpan.Zero));
+        postings.Should().AllSatisfy(p => p.ExpiresAt.Should().NotBeNull("el fixture real trae expiryDate en todas"));
+    }
+
+    [Fact]
     public async Task SRC_001_jobicy_unstated_fields_stay_empty_and_stated_ones_map()
     {
         Dictionary<string, JobPosting> postings = (await SearchFixtureAsync()).ToDictionary(p => p.ExternalId);
@@ -29,7 +39,7 @@ public sealed class JobicyMappingTests
         gofasti.PublishedAt.Should().Be(new DateTimeOffset(2026, 12, 2, 14, 17, 22, TimeSpan.Zero));
         gofasti.ApplyUrl.Should().Be(new Uri("https://jobicy.com/jobs/165500-1208-net-developer"));
         gofasti.DetailUrl.Should().BeNull();
-        gofasti.Extra.Should().Contain("jobType", "Contract").And.Contain("companySlug", "gofasti").And.ContainKey("expiresAt");
+        gofasti.Extra.Should().Contain("jobType", "Contract").And.Contain("companySlug", "gofasti").And.NotContainKey("expiresAt");
 
         JobPosting zone = postings["158811"];
         zone.Company.Should().Be("Zone & Co", "la base decodifica la entidad que manda la fuente");

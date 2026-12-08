@@ -453,6 +453,232 @@
         }
       }
     },
+    "/api/blocked-companies": {
+      "get": {
+        "tags": [
+          "Searches"
+        ],
+        "summary": "Empresas bloqueadas, con sus postulaciones (JOB-012)",
+        "operationId": "ListBlockedCompanies",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedCompanyItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Searches"
+        ],
+        "summary": "Bloquea una empresa en todas las búsquedas (JOB-012)",
+        "operationId": "BlockCompany",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockCompanyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedCompanyItem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedCompanyItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/blocked-companies/{id}": {
+      "delete": {
+        "tags": [
+          "Searches"
+        ],
+        "summary": "Desbloquea una empresa",
+        "operationId": "UnblockCompany",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hidden-groups": {
+      "get": {
+        "tags": [
+          "Searches"
+        ],
+        "summary": "Ofertas ocultas (JOB-013)",
+        "operationId": "ListHiddenGroups",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HiddenGroupItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Searches"
+        ],
+        "summary": "Oculta una oferta en todas las búsquedas (JOB-013)",
+        "operationId": "HideGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HiddenGroupItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hidden-groups/{groupId}": {
+      "delete": {
+        "tags": [
+          "Searches"
+        ],
+        "summary": "Vuelve a mostrar una oferta",
+        "operationId": "UnhideGroup",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/applications/from-posting": {
       "post": {
         "tags": [
@@ -1413,9 +1639,61 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "closed": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClosedNotice"
+              }
+            ]
           }
         },
         "description": "Postulación en la lista (ordenada por último cambio)."
+      },
+      "BlockCompanyRequest": {
+        "required": [
+          "company"
+        ],
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Bloquear una empresa (JOB-012)."
+      },
+      "BlockedCompanyItem": {
+        "required": [
+          "id",
+          "companyName",
+          "createdAt",
+          "applications"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "applications": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "Empresa bloqueada; `Applications` = postulaciones de esa empresa, que no cambian (JOB-012)."
       },
       "ChangeStatusRequest": {
         "required": [
@@ -1443,6 +1721,23 @@
         },
         "description": "Cambio de estado con nota opcional (APP-004)."
       },
+      "ClosedNotice": {
+        "required": [
+          "sourceName",
+          "closedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceName": {
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "\"La oferta cerró en &lt;fuente&gt; el &lt;fecha&gt;\" (APP-009, JOB-016)."
+      },
       "HealthResponse": {
         "required": [
           "status",
@@ -1467,6 +1762,75 @@
           "Degraded",
           "Unhealthy"
         ]
+      },
+      "HiddenGroupItem": {
+        "required": [
+          "groupId",
+          "reason",
+          "createdAt",
+          "title",
+          "company",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "Oferta oculta. Título, empresa y fuentes se leen vivos: si la oferta se retiró (JOB-011) quedan\r\nvacíos; solo el motivo es del usuario."
+      },
+      "HideGroupRequest": {
+        "required": [
+          "groupId",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Ocultar una oferta (grupo) con motivo opcional (JOB-013)."
       },
       "HttpValidationProblemDetails": {
         "type": "object",
@@ -2094,6 +2458,18 @@
                 "$ref": "#/components/schemas/RunApplication"
               }
             ]
+          },
+          "hidden": {
+            "type": "boolean",
+            "default": false
+          },
+          "companyBlocked": {
+            "type": "boolean",
+            "default": false
+          },
+          "closed": {
+            "type": "boolean",
+            "default": false
           }
         },
         "description": "Una oferta (grupo) del resultado: la primera de IReadOnlyList&lt;PostingLink&gt; RunResultItem.Postings es la de mejor puntaje."

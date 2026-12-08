@@ -30,6 +30,64 @@ public sealed class StoredPosting
 
     /// <summary>Última vez que la fuente la devolvió (JOB-011: retiro por <c>MaxAge</c>).</summary>
     public DateTimeOffset LastConfirmedAt { get; set; }
+
+    /// <summary>Vencimiento que dio la fuente (SRC-015).</summary>
+    public DateTimeOffset? ExpiresAt { get; set; }
+
+    /// <summary>Cuándo se dio por cerrada (JOB-016, ADR-011); <c>null</c> si está abierta. Se puede reabrir.</summary>
+    public DateTimeOffset? ClosedAt { get; set; }
+
+    /// <summary>Por qué se cerró.</summary>
+    public ClosureReason? ClosedBy { get; set; }
+}
+
+/// <summary>Cómo se supo que una oferta cerró (JOB-016, ADR-011). Solo con datos de la API.</summary>
+public enum ClosureReason
+{
+    /// <summary>Pasó su <c>ExpiresAt</c>.</summary>
+    Expired,
+
+    /// <summary>La consulta de estado de la fuente la dio por cerrada.</summary>
+    Source,
+
+    /// <summary>Faltó en una respuesta completa de una fuente con <c>ListingIsComplete</c>.</summary>
+    Absent,
+}
+
+/// <summary>Empresa bloqueada, global (JOB-012). Se compara por nombre normalizado.</summary>
+public sealed class BlockedCompany
+{
+    public Guid Id { get; set; }
+
+    /// <summary>Nombre normalizado (como JOB-007): único.</summary>
+    public string CompanyKey { get; set; } = string.Empty;
+
+    /// <summary>Nombre tal como lo escribió o eligió el usuario.</summary>
+    public string CompanyName { get; set; } = string.Empty;
+
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>
+/// Oferta (grupo) oculta, global (JOB-013). No guarda contenido de la oferta: lo que se muestra en la
+/// lista se lee vivo y respeta el retiro de JOB-011.
+/// </summary>
+public sealed class HiddenGroup
+{
+    public Guid GroupId { get; set; }
+
+    /// <summary>Motivo opcional del usuario.</summary>
+    public string? Reason { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>Última pasada de la consulta de estado de una fuente (SRC-016): una por hora como máximo.</summary>
+public sealed class SourceStatusPass
+{
+    public string SourceId { get; set; } = string.Empty;
+
+    public DateTimeOffset LastStartedAt { get; set; }
 }
 
 /// <summary>

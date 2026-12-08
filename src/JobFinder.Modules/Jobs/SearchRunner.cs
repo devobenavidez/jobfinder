@@ -41,13 +41,39 @@ internal sealed partial class SearchRunner(
 
         Outcome[] outcomes = await Task.WhenAll(fetches.Select(f => FetchAsync(f, query, started, cancellationToken))).ConfigureAwait(false);
 
+        // ADR-011: de una fuente con listado completo, lo que estaba en la respuesta anterior de esta
+        // consulta y falta en una nueva y válida ya no está publicado. Se calcula antes de reemplazarla.
+        HashSet<string> freshComplete = new(StringComparer.Ordinal);
+        List<(string SourceId, List<string> Missing)> absent = [];
+        foreach ((Fetch fetch, Outcome outcome) in fetches.Zip(outcomes))
+        {
+            if (outcome.Status.State == SourceRunState.Queried && fetch.Source.Descriptor.ListingIsComplete)
+            {
+                freshComplete.Add(fetch.Source.Descriptor.Id);
+                if (fetch.Saved is { } previous)
+                {
+                    HashSet<string> current = [.. outcome.Postings.Select(p => p.ExternalId)];
+                    absent.Add((fetch.Source.Descriptor.Id, [.. Read(previous).Select(p => p.ExternalId).Where(id => !current.Contains(id))]));
+                }
+            }
+        }
+
         foreach (Outcome outcome in outcomes.Where(o => o.Status.State == SourceRunState.Queried))
         {
             SaveResponse(outcome, hash, started);
         }
 
-        List<(StoredPosting Stored, JobPosting Posting)> postings = await UpsertPostingsAsync(outcomes, cancellationToken).ConfigureAwait(false);
-        List<SearchRunResult> results = Evaluate(postings, profile, started, selected.ToDictionary(s => s.Descriptor.Id, s => s.Descriptor, StringComparer.Ordinal));
+        foreach ((string sourceId, List<string> missing) in absent.Where(a => a.Missing.Count > 0))
+        {
+            await db.JobPostings
+                .Where(p => p.SourceId == sourceId && missing.Contains(p.ExternalId) && p.ClosedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.ClosedAt, started).SetProperty(p => p.ClosedBy, ClosureReason.Absent), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        List<(StoredPosting Stored, JobPosting Posting)> postings = await UpsertPostingsAsync(outcomes, freshComplete, started, cancellationToken).ConfigureAwait(false);
+        Exclusions exclusions = await Exclusions.LoadAsync(db, cancellationToken).ConfigureAwait(false);
+        List<SearchRunResult> results = Evaluate(postings, profile, started, selected.ToDictionary(s => s.Descriptor.Id, s => s.Descriptor, StringComparer.Ordinal), exclusions);
         await MarkNewAsync(profileId, results, started, cancellationToken).ConfigureAwait(false);
 
         var run = new SearchRun
@@ -119,7 +145,8 @@ internal sealed partial class SearchRunner(
     }
 
     /// <summary>Guarda cada oferta por (fuente, id externo) y la asigna a un grupo (JOB-007); un grupo existente no cambia.</summary>
-    private async Task<List<(StoredPosting, JobPosting)>> UpsertPostingsAsync(Outcome[] outcomes, CancellationToken cancellationToken)
+    private async Task<List<(StoredPosting, JobPosting)>> UpsertPostingsAsync(
+        Outcome[] outcomes, HashSet<string> freshComplete, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var incoming = outcomes
             .Where(o => o.ConfirmedAt is not null)
@@ -169,6 +196,13 @@ internal sealed partial class SearchRunner(
                 {
                     stored.LastConfirmedAt = confirmedAt;
                 }
+
+                // ADR-011: se reabre por el mismo camino por el que se cerró.
+                if (stored.ClosedBy == ClosureReason.Absent && freshComplete.Contains(posting.SourceId))
+                {
+                    stored.ClosedAt = null;
+                    stored.ClosedBy = null;
+                }
             }
             else
             {
@@ -201,6 +235,8 @@ internal sealed partial class SearchRunner(
                 candidates.Add(stored);
             }
 
+            stored.ExpiresAt = posting.ExpiresAt;
+            Closure.ApplyExpiry(stored, now);
             result.Add((stored, posting));
         }
 
@@ -213,11 +249,18 @@ internal sealed partial class SearchRunner(
     /// ejecución se ve como quedó (JOB-001); lo de Get on Board no se guarda aparte (JOB-011).
     /// </summary>
     private static List<SearchRunResult> Evaluate(
-        List<(StoredPosting Stored, JobPosting Posting)> postings, ProfileDefinition profile, DateTimeOffset now, Dictionary<string, SourceDescriptor> descriptors)
+        List<(StoredPosting Stored, JobPosting Posting)> postings, ProfileDefinition profile, DateTimeOffset now,
+        Dictionary<string, SourceDescriptor> descriptors, Exclusions exclusions)
     {
         var passing = new List<(StoredPosting Stored, JobPosting Posting, Score Score, bool Confirmed)>();
         foreach ((StoredPosting stored, JobPosting posting) in postings)
         {
+            // JOB-012, JOB-013, JOB-016: lo bloqueado, lo oculto y lo cerrado no entra en búsquedas nuevas.
+            if (Closure.IsClosed(stored, now) || exclusions.HidesGroup(stored.GroupId) || exclusions.BlocksCompany(posting.Company))
+            {
+                continue;
+            }
+
             EligibilityStatus eligibility = Eligibility.Evaluate(posting, profile.ResidenceCountry, profile.AcceptedRegions);
             if (eligibility == EligibilityStatus.NotEligible || PostingFilter.Check(posting, profile, now) is not null)
             {

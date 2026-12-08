@@ -32,6 +32,11 @@ export const routes: Routes = [
     title: 'Resultados · Selrole',
   },
   {
+    path: 'hidden',
+    loadComponent: () => import('./searches/exclusions.page').then((m) => m.ExclusionsPage),
+    title: 'Ocultas y bloqueadas · Selrole',
+  },
+  {
     path: 'applications',
     loadComponent: () =>
       import('./applications/application-list.page').then((m) => m.ApplicationListPage),

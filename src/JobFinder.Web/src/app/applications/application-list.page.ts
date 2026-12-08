@@ -1,12 +1,13 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { DatePipe, formatDate } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, LOCALE_ID } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { ApplicationStatus } from '@api/models/application-status';
+import { ClosedNotice } from '@api/models/closed-notice';
 import { ProfilesStore } from '../profiles/profiles.store';
-import { ALL_STATUSES, daysAgo, statusLabel } from './application-text';
+import { ALL_STATUSES, closedNotice, daysAgo, statusLabel } from './application-text';
 import { ApplicationsStore } from './applications.store';
 
 /** Postulaciones por último cambio, con filtros y la marca "Sin respuesta" (APP-003, APP-005). */
@@ -104,6 +105,11 @@ import { ApplicationsStore } from './applications.store';
               }
               <span class="text-fg-secondary">{{ ago(a.daysSinceActivity) }}</span>
             </div>
+            @if (a.closed; as closed) {
+              <p data-testid="closed-notice" class="w-full text-sm text-fg-secondary">
+                {{ closedText(closed) }}
+              </p>
+            }
           </li>
         } @empty {
           @if (!store.loading()) {
@@ -122,6 +128,10 @@ export class ApplicationListPage {
   protected readonly statuses = ALL_STATUSES;
   protected readonly label = statusLabel;
   protected readonly ago = daysAgo;
+  private readonly locale = inject(LOCALE_ID);
+  protected closedText(closed: ClosedNotice): string {
+    return closedNotice(closed, (d) => formatDate(d, 'mediumDate', this.locale));
+  }
 
   constructor() {
     this.store.clearErrors();

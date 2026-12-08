@@ -4,12 +4,13 @@ using JobFinder.Sources.Abstractions;
 namespace JobFinder.Modules.Tests.Jobs;
 
 /// <summary>Fuente falsa: responde lo que el test le diga y cuenta las llamadas. Nunca usa la red.</summary>
-public sealed class ScriptedSource(string id, CachePolicy cache) : IJobSource
+public class ScriptedSource(string id, CachePolicy cache, bool listingIsComplete = false, StatusCheckPolicy? statusCheck = null) : IJobSource
 {
     private Func<SourceQuery, IReadOnlyList<JobPosting>> _respond = _ => [];
 
     public SourceDescriptor Descriptor { get; } = new(
-        id, $"Fuente {id}", SourceCapabilities.Keyword, new RateLimitPolicy(1000, TimeSpan.FromHours(1)), null, null, cache);
+        id, $"Fuente {id}", SourceCapabilities.Keyword, new RateLimitPolicy(1000, TimeSpan.FromHours(1)), null, null, cache,
+        statusCheck, listingIsComplete);
 
     private int _calls;
 
@@ -32,7 +33,7 @@ public sealed class ScriptedSource(string id, CachePolicy cache) : IJobSource
 
     public void Fails() => _respond = _ => throw new SourceResponseException(Descriptor.Id, "caída de prueba");
 
-    public void Reset()
+    public virtual void Reset()
     {
         _calls = 0;
         Queries.Clear();
@@ -60,5 +61,32 @@ public sealed class ScriptedSource(string id, CachePolicy cache) : IJobSource
         {
             yield return posting;
         }
+    }
+}
+
+/// <summary>Fuente falsa con consulta de estado (SRC-016): responde lo que el test le diga por id.</summary>
+public sealed class ScriptedStatusSource(string id, CachePolicy cache, StatusCheckPolicy statusCheck)
+    : ScriptedSource(id, cache, statusCheck: statusCheck), IJobStatusSource
+{
+    private Dictionary<string, PostingStatus> _statuses = [];
+
+    /// <summary>Cada lote pedido, en orden.</summary>
+    public List<IReadOnlyCollection<string>> StatusBatches { get; } = [];
+
+    public void Statuses(Dictionary<string, PostingStatus> statuses) => _statuses = statuses;
+
+    public override void Reset()
+    {
+        base.Reset();
+        _statuses = [];
+        StatusBatches.Clear();
+    }
+
+    public Task<IReadOnlyDictionary<string, PostingStatus>> GetStatusesAsync(IReadOnlyCollection<string> externalIds, CancellationToken cancellationToken)
+    {
+        externalIds.Count.Should().BeLessThanOrEqualTo(Descriptor.StatusCheck!.BatchSize, "Jobs respeta el tamaño de lote (SRC-016)");
+        StatusBatches.Add(externalIds);
+        IReadOnlyDictionary<string, PostingStatus> result = externalIds.ToDictionary(id => id, id => _statuses.GetValueOrDefault(id, PostingStatus.Unknown));
+        return Task.FromResult(result);
     }
 }

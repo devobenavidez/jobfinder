@@ -62,7 +62,9 @@ public sealed record SourceDescriptor(
     RateLimitPolicy RateLimit,       // ej. Remotive: 4/día
     Attribution? Attribution,        // texto + URL si los términos la exigen (Remote OK)
     Type? SettingsType,              // tipo de settings por fuente (el wizard genera el formulario)
-    CachePolicy Cache);              // ADR-009: reuso sin llamar y antigüedad máxima de los términos
+    CachePolicy Cache,               // ADR-009: reuso sin llamar y antigüedad máxima de los términos
+    StatusCheckPolicy? StatusCheck = null, // ADR-011: lotes y límite propio de la consulta de estado
+    bool ListingIsComplete = false); // ADR-011: cada respuesta trae el listado entero (Remotive)
 
 public sealed record CachePolicy(
     TimeSpan FreshFor,               // se reusa la última respuesta sin llamar (Remotive 6 h)
@@ -86,8 +88,25 @@ public sealed record JobPosting(
     SalaryRange? Salary,
     Seniority? Seniority,
     DateTimeOffset? PublishedAt,
-    IReadOnlyDictionary<string, string> Extra);
+    IReadOnlyDictionary<string, string> Extra,
+    DateTimeOffset? ExpiresAt = null);       // ADR-011: solo si la API lo da (Himalayas, Jobicy)
+
+// ADR-011: capacidad opcional; solo la implementan fuentes con consulta de estado (Jobicy).
+public interface IJobStatusSource : IJobSource
+{
+    Task<IReadOnlyDictionary<string, PostingStatus>> GetStatusesAsync(
+        IReadOnlyCollection<string> externalIds, CancellationToken ct); // Open | Closed | Unknown
+}
+
+public sealed record StatusCheckPolicy(
+    int BatchSize,                   // Jobicy: 100
+    RateLimitPolicy RateLimit,       // límite propio (clave "<id>/status"), no el de la búsqueda
+    bool AvoidMinuteZero);           // Jobicy: nunca en el minuto 00
 ```
+
+Una oferta se da por cerrada solo con datos de la API (ADR-011): `ExpiresAt` vencido, `Closed` en la
+consulta de estado, o ausencia en una respuesta de una fuente con `ListingIsComplete`. `Unknown` y la
+ausencia en otras fuentes no cierran. Nunca se pide la página de la oferta.
 
 ### Reglas para todo adaptador
 

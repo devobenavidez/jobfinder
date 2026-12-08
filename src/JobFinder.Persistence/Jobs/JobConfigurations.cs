@@ -20,6 +20,9 @@ internal sealed class StoredPostingConfiguration : IEntityTypeConfiguration<Stor
         builder.Property(p => p.Data).HasColumnName("data").HasColumnType("jsonb").IsRequired();
         builder.Property(p => p.FirstSeenAt).HasColumnName("first_seen_at");
         builder.Property(p => p.LastConfirmedAt).HasColumnName("last_confirmed_at");
+        builder.Property(p => p.ExpiresAt).HasColumnName("expires_at");
+        builder.Property(p => p.ClosedAt).HasColumnName("closed_at");
+        builder.Property(p => p.ClosedBy).HasColumnName("closed_by").HasConversion<string>().HasMaxLength(20);
 
         builder.HasIndex(p => new { p.SourceId, p.ExternalId }).IsUnique().HasDatabaseName("ux_job_postings_source_external");
         builder.HasIndex(p => p.GroupId).HasDatabaseName("ix_job_postings_group");
@@ -102,5 +105,42 @@ internal sealed class ProfileSeenGroupConfiguration : IEntityTypeConfiguration<P
         builder.Property(s => s.GroupId).HasColumnName("group_id");
         builder.Property(s => s.FirstSeenAt).HasColumnName("first_seen_at");
         builder.HasOne<SearchProfile>().WithMany().HasForeignKey(s => s.ProfileId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class BlockedCompanyConfiguration : IEntityTypeConfiguration<BlockedCompany>
+{
+    public void Configure(EntityTypeBuilder<BlockedCompany> builder)
+    {
+        builder.ToTable("blocked_companies");
+        builder.HasKey(b => b.Id);
+        builder.Property(b => b.Id).HasColumnName("id").ValueGeneratedNever();
+        builder.Property(b => b.CompanyKey).HasColumnName("company_key").HasMaxLength(300).IsRequired();
+        builder.Property(b => b.CompanyName).HasColumnName("company_name").HasMaxLength(300).IsRequired();
+        builder.Property(b => b.CreatedAt).HasColumnName("created_at");
+        builder.HasIndex(b => b.CompanyKey).IsUnique().HasDatabaseName("ux_blocked_companies_key");
+    }
+}
+
+internal sealed class HiddenGroupConfiguration : IEntityTypeConfiguration<HiddenGroup>
+{
+    public void Configure(EntityTypeBuilder<HiddenGroup> builder)
+    {
+        builder.ToTable("hidden_groups");
+        builder.HasKey(h => h.GroupId);
+        builder.Property(h => h.GroupId).HasColumnName("group_id").ValueGeneratedNever();
+        builder.Property(h => h.Reason).HasColumnName("reason").HasMaxLength(500);
+        builder.Property(h => h.CreatedAt).HasColumnName("created_at");
+    }
+}
+
+internal sealed class SourceStatusPassConfiguration : IEntityTypeConfiguration<SourceStatusPass>
+{
+    public void Configure(EntityTypeBuilder<SourceStatusPass> builder)
+    {
+        builder.ToTable("source_status_passes");
+        builder.HasKey(p => p.SourceId);
+        builder.Property(p => p.SourceId).HasColumnName("source_id").HasMaxLength(100);
+        builder.Property(p => p.LastStartedAt).HasColumnName("last_started_at");
     }
 }

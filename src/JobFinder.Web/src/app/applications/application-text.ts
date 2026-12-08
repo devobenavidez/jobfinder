@@ -1,5 +1,6 @@
 import { ApplicationEventItem } from '@api/models/application-event-item';
 import { ApplicationStatus } from '@api/models/application-status';
+import { ClosedNotice } from '@api/models/closed-notice';
 
 /** Estados en español (APP-004). */
 export const STATUS_LABELS: Record<ApplicationStatus, string> = {
@@ -28,6 +29,11 @@ export function daysAgo(days: number): string {
     return 'hoy';
   }
   return days === 1 ? 'hace 1 día' : `hace ${days} días`;
+}
+
+/** Aviso informativo de oferta cerrada (APP-009): no cambia estado, archivo ni reloj. */
+export function closedNotice(closed: ClosedNotice, format: (date: string) => string): string {
+  return `La oferta cerró en ${closed.sourceName} el ${format(closed.closedAt)}.`;
 }
 
 /** Una línea del historial. */

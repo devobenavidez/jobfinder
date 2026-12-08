@@ -82,3 +82,11 @@ Con enlace a la postulación, en esa búsqueda y en las siguientes. En el estado
 - **Feature:** JF-006
 - **Test:** `APP_008_run_results_carry_the_group_application` · `APP_008_card_shows_applied_badge` (Web) ·
   `APP_008_badge_does_not_repeat_the_initial_state` (Web)
+
+### APP-009 — Si la oferta desde la que se postuló cierra, la postulación lo muestra
+"La oferta cerró en &lt;fuente&gt; el &lt;fecha&gt;" en la lista y el detalle. Es solo un aviso:
+nunca cambia el estado, ni archiva, ni reinicia el reloj de "Sin respuesta" (APP-003/APP-005/
+APP-006 siguen intactos).
+- **Feature:** JF-010
+- **Test:** `APP_009_closed_posting_shows_notice_and_changes_nothing` · `APP_009_shows_closed_notice` (Web) ·
+  `APP_009_open_posting_has_no_notice` (Web)

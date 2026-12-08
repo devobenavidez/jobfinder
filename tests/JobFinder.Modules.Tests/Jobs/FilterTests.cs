@@ -8,18 +8,28 @@ namespace JobFinder.Modules.Tests.Jobs;
 public sealed class FilterTests
 {
     [Fact]
-    public void JOB_005_requires_a_keyword_or_title_term()
+    public void JOB_015_with_keywords_a_title_term_alone_is_not_enough()
     {
-        ProfileDefinition profile = Profile() with { Keywords = ["Angular"], TitleTerms = ["Architect"] };
+        ProfileDefinition profile = Profile() with { Keywords = ["Angular"], TitleTerms = ["Senior"] };
 
         PostingFilter.Check(Posting(title: "Frontend Developer", description: "Angular 20"), profile, Now).Should().BeNull();
+        PostingFilter.Check(Posting(title: "Senior Angular Developer", description: "UI"), profile, Now).Should().BeNull();
+        PostingFilter.Check(Posting(title: "Senior Backend Developer", description: "Go and Rust"), profile, Now)
+            .Should().Be(DiscardReason.NoKeyword, "con palabras clave en el perfil, 'Senior' solo no basta (TD-012)");
+    }
+
+    [Fact]
+    public void JOB_015_without_keywords_a_title_term_is_required()
+    {
+        ProfileDefinition profile = Profile() with { Keywords = [], TitleTerms = ["Architect"] };
+
         PostingFilter.Check(Posting(title: "Software Architect", description: "Go"), profile, Now).Should().BeNull();
         PostingFilter.Check(Posting(title: "Backend Developer", description: "Go and Rust"), profile, Now)
             .Should().Be(DiscardReason.NoKeyword);
     }
 
     [Fact]
-    public void JOB_005_excluded_terms_discard()
+    public void JOB_015_excluded_terms_discard()
     {
         ProfileDefinition profile = Profile() with { ExcludedTerms = ["PHP"] };
 
@@ -30,7 +40,7 @@ public sealed class FilterTests
     }
 
     [Fact]
-    public void JOB_005_stated_mismatch_discards_unknown_keeps()
+    public void JOB_015_stated_mismatch_discards_unknown_keeps()
     {
         ProfileDefinition profile = Profile() with
         {
@@ -49,7 +59,7 @@ public sealed class FilterTests
     }
 
     [Fact]
-    public void JOB_005_salary_compares_same_currency_by_year()
+    public void JOB_015_salary_compares_same_currency_by_year()
     {
         ProfileDefinition profile = Profile() with
         {
@@ -71,7 +81,7 @@ public sealed class FilterTests
     }
 
     [Fact]
-    public void JOB_005_language_does_not_filter()
+    public void JOB_015_language_does_not_filter()
     {
         ProfileDefinition profile = Profile() with { Languages = ["es"] };
 

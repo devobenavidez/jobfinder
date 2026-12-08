@@ -177,8 +177,9 @@ internal static class ApplicationEndpoints
             .ConfigureAwait(false);
         DateTimeOffset now = clock.GetUtcNow();
         Dictionary<Guid, int> days = await ApplicationReads.StaleAfterDaysAsync(db, applications.Select(a => a.ProfileId), cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, ClosedNotice> closed = await ApplicationReads.ClosedAsync(db, applications, now, cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(applications
-            .Select(a => ApplicationReads.Summary(a, now, ApplicationReads.StaleAfterDays(days, a.ProfileId)))
+            .Select(a => ApplicationReads.Summary(a, now, ApplicationReads.StaleAfterDays(days, a.ProfileId), closed.GetValueOrDefault(a.Id)))
             .Where(s => stale is null || s.Stale == stale)
             .ToList());
     }

@@ -36,6 +36,22 @@ public sealed class JobPostingValidatorTests
     }
 
     [Fact]
+    public void SRC_015_expiry_before_publication_is_dropped()
+    {
+        JobPosting posting = Normalize(Valid with { PublishedAt = Now.AddDays(-2), ExpiresAt = Now.AddDays(-3) });
+
+        posting.ExpiresAt.Should().BeNull("un vencimiento anterior a la publicación es inverosímil (SRC-001)");
+    }
+
+    [Fact]
+    public void SRC_015_consistent_expiry_is_kept()
+    {
+        JobPosting posting = Normalize(Valid with { PublishedAt = Now.AddDays(-2), ExpiresAt = Now.AddDays(20) });
+
+        posting.ExpiresAt.Should().Be(Now.AddDays(20));
+    }
+
+    [Fact]
     public void SRC_001_consistent_salary_is_kept()
     {
         JobPosting posting = Normalize(Valid with { Salary = new SalaryRange(60000, 60000, "USD", SalaryPeriod.Year) });

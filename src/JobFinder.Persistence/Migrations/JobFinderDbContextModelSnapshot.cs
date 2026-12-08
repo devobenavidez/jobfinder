@@ -168,6 +168,57 @@ namespace JobFinder.Persistence.Migrations
                     b.ToTable("application_events", (string)null);
                 });
 
+            modelBuilder.Entity("JobFinder.Persistence.Jobs.BlockedCompany", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CompanyKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("company_key");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("company_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_blocked_companies_key");
+
+                    b.ToTable("blocked_companies", (string)null);
+                });
+
+            modelBuilder.Entity("JobFinder.Persistence.Jobs.HiddenGroup", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("GroupId");
+
+                    b.ToTable("hidden_groups", (string)null);
+                });
+
             modelBuilder.Entity("JobFinder.Persistence.Jobs.PostingIdentity", b =>
                 {
                     b.Property<string>("Key")
@@ -311,11 +362,36 @@ namespace JobFinder.Persistence.Migrations
                     b.ToTable("source_responses", (string)null);
                 });
 
+            modelBuilder.Entity("JobFinder.Persistence.Jobs.SourceStatusPass", b =>
+                {
+                    b.Property<string>("SourceId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("source_id");
+
+                    b.Property<DateTimeOffset>("LastStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_started_at");
+
+                    b.HasKey("SourceId");
+
+                    b.ToTable("source_status_passes", (string)null);
+                });
+
             modelBuilder.Entity("JobFinder.Persistence.Jobs.StoredPosting", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<string>("ClosedBy")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("closed_by");
 
                     b.Property<string>("CompanyTitleKey")
                         .IsRequired()
@@ -326,6 +402,10 @@ namespace JobFinder.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("data");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
 
                     b.Property<string>("ExternalId")
                         .IsRequired()
