@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ApplicationDetail } from '@api/models/application-detail';
 import { MarkAppliedRequest } from '@api/models/mark-applied-request';
+import { AnalysesService } from '@api/services/analyses.service';
 import { ApplicationsService } from '@api/services/applications.service';
 import { SearchesService } from '@api/services/searches.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -54,6 +55,7 @@ async function render(run: RunDetail = detail(), runs = previousRuns) {
         useValue: { getSearchRun, listSearchRuns: () => of(runs), hideGroup, blockCompany },
       },
       { provide: ApplicationsService, useValue: { markApplied } },
+      { provide: AnalysesService, useValue: { listAnalyses: () => of([]) } },
     ],
   });
   const fixture = TestBed.createComponent(RunResultsPage);

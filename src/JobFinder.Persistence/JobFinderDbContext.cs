@@ -1,3 +1,4 @@
+using JobFinder.Persistence.AgentBridge;
 using JobFinder.Persistence.Applications;
 using JobFinder.Persistence.Jobs;
 using JobFinder.Persistence.Profiles;
@@ -39,6 +40,8 @@ public sealed class JobFinderDbContext(DbContextOptions<JobFinderDbContext> opti
     public DbSet<Application> Applications => Set<Application>();
 
     public DbSet<ApplicationEvent> ApplicationEvents => Set<ApplicationEvent>();
+
+    public DbSet<AgentAnalysis> AgentAnalyses => Set<AgentAnalysis>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

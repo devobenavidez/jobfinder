@@ -6,6 +6,8 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <!-- Valida el .result.json del agente contra agent/schemas/match.v<N>.schema.json (JF-007, ADR-012). -->
+    <PackageReference Include="JsonSchema.Net" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\JobFinder.Persistence\JobFinder.Persistence.csproj" />

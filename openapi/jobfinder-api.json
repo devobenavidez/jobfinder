@@ -1289,6 +1289,299 @@
           }
         }
       }
+    },
+    "/api/analyses": {
+      "post": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Pide un análisis del grupo con el perfil vigente (AGT-005)",
+        "operationId": "CreateAnalysis",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAnalysisSummary"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAnalysisSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Histórico de análisis para un grupo",
+        "operationId": "ListAnalyses",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentAnalysisSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{id}": {
+      "get": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Detalle de un análisis (prompt si está pendiente, resultado si listo)",
+        "operationId": "GetAnalysis",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAnalysisDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Cancela un pendiente o borra uno terminado (AGT-009)",
+        "operationId": "CancelAnalysis",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{id}/paste": {
+      "post": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Pega el JSON del resultado manualmente (AGT-011)",
+        "operationId": "PasteAnalysisResult",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasteResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAnalysisDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{id}/reanalyze": {
+      "post": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Borra la fila y arranca un nuevo pendiente (AGT-005)",
+        "operationId": "ReanalyzeAnalysis",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAnalysisSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1307,6 +1600,157 @@
           }
         },
         "description": "Nota agregada a mano (APP-003)."
+      },
+      "AgentAnalysisDetail": {
+        "required": [
+          "summary",
+          "promptText",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/AgentAnalysisSummary"
+          },
+          "promptText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentAnalysisResult"
+              }
+            ]
+          }
+        },
+        "description": "Detalle: incluye el resultado validado si AgentAnalysisStatus AgentAnalysisSummary.Status es\r\n`Completed`, y el texto del prompt si todavía está en el inbox (`Pending`). Cuando\r\nel watcher mueve el archivo al archivo, string? AgentAnalysisDetail.PromptText queda `null`."
+      },
+      "AgentAnalysisResult": {
+        "required": [
+          "templateVersion",
+          "verdict",
+          "strengths",
+          "gaps",
+          "signals"
+        ],
+        "type": "object",
+        "properties": {
+          "templateVersion": {
+            "type": "string",
+            "description": "Versión de la plantilla que generó el resultado; debe ser exactamente 'match.v1'."
+          },
+          "verdict": {
+            "description": "Veredicto global del encaje: Strong, Partial o Weak.",
+            "$ref": "#/components/schemas/MatchVerdict"
+          },
+          "strengths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Puntos del perfil que responden a los requisitos de la oferta; hasta 10."
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Requisitos de la oferta que el perfil no cubre o cubre a medias; hasta 10."
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchSignal"
+            },
+            "description": "Señales adicionales del análisis (tipo + mensaje corto); hasta 10."
+          }
+        },
+        "description": "Resultado validado del análisis de encaje (AGT-002, AGT-003). Es lo que el agente escribe en\r\n`agent/outbox/&lt;id&gt;.result.json` y lo que se guarda en `agent_analyses.result_json`.\r\nEl esquema `agent/schemas/match.v1.schema.json` se genera desde este record con\r\n`JsonSchemaExporter` (ADR-008, ADR-012). Cambios incompatibles bump a `match.v2`."
+      },
+      "AgentAnalysisStatus": {
+        "enum": [
+          "Pending",
+          "Completed",
+          "Rejected"
+        ],
+        "description": "Estado de una fila de `agent_analyses` (JF-007, AGT-003/005). Valores en inglés para la\r\nBD; el frontend traduce a \"Pendiente / Listo / Rechazado\"."
+      },
+      "AgentAnalysisSummary": {
+        "required": [
+          "id",
+          "groupId",
+          "profileId",
+          "profileVersion",
+          "templateVersion",
+          "promptSha256",
+          "status",
+          "verdict",
+          "rejectedReason",
+          "requestedAt",
+          "completedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profileVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "templateVersion": {
+            "type": "string"
+          },
+          "promptSha256": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AgentAnalysisStatus"
+          },
+          "verdict": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MatchVerdict"
+              }
+            ]
+          },
+          "rejectedReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "Resumen de un análisis para listados y respuestas de creación."
       },
       "ApplicationContent": {
         "required": [
@@ -1738,6 +2182,24 @@
         },
         "description": "\"La oferta cerró en &lt;fuente&gt; el &lt;fecha&gt;\" (APP-009, JOB-016)."
       },
+      "CreateAnalysisRequest": {
+        "required": [
+          "groupId",
+          "profileId"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profileId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "description": "Pedido de análisis (AGT-005). El perfil se resuelve en su versión vigente al momento."
+      },
       "HealthResponse": {
         "required": [
           "status",
@@ -1987,6 +2449,32 @@
         },
         "description": "\"Marcar como postulada\" desde el enlace de una fuente en un resultado (APP-001). `Title` y\r\n`Company` son los que el usuario confirmó; obligatorios si la fuente fija antigüedad máxima\r\n(APP-007), y si no, opcionales (se toman de la oferta)."
       },
+      "MatchSignal": {
+        "required": [
+          "type",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Etiqueta corta en kebab-case en minúsculas (p. ej. 'green-flag', 'red-flag', 'mismatch-seniority')."
+          },
+          "message": {
+            "type": "string",
+            "description": "Mensaje breve en el idioma del perfil; no supera 500 caracteres."
+          }
+        },
+        "description": "Señal corta que el agente agrega al análisis (AGT-002). `Type` es una etiqueta libre en\r\nkebab-case y la interpreta el frontend; `Message` es una oración en el idioma del perfil."
+      },
+      "MatchVerdict": {
+        "enum": [
+          "Strong",
+          "Partial",
+          "Weak",
+          null
+        ]
+      },
       "MinSalary": {
         "type": "object",
         "properties": {
@@ -2005,6 +2493,18 @@
           }
         },
         "description": "Salario mínimo aceptado, tal como lo expresa el usuario; sin conversión de moneda."
+      },
+      "PasteResultRequest": {
+        "required": [
+          "json"
+        ],
+        "type": "object",
+        "properties": {
+          "json": {
+            "type": "string"
+          }
+        },
+        "description": "Pegado manual del resultado (AGT-011)."
       },
       "PostingLink": {
         "required": [
@@ -2775,6 +3275,9 @@
     },
     {
       "name": "Applications"
+    },
+    {
+      "name": "Analyses"
     }
   ]
 }

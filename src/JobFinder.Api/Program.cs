@@ -1,3 +1,4 @@
+using JobFinder.Modules.AgentBridge;
 using JobFinder.Modules.Applications;
 using JobFinder.Modules.Health;
 using JobFinder.Modules.Jobs;
@@ -19,6 +20,7 @@ builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options => ProfileJson.Configure(options.SerializerOptions));
 builder.Services.AddProfilesModule();
 builder.Services.AddJobsModule();
+builder.Services.AddAgentBridgeModule();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<JobFinderDbContext>(HealthEndpoint.DatabaseCheck);
@@ -38,6 +40,7 @@ app.MapHealthEndpoint();
 app.MapProfilesEndpoints();
 app.MapJobsEndpoints();
 app.MapApplicationsEndpoints();
+app.MapAgentBridgeEndpoints();
 
 await app.RunAsync();
 

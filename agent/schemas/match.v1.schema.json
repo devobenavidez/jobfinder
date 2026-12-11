@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Análisis de encaje de Selrole (match.v1)",
+  "type": "object",
+  "properties": {
+    "templateVersion": {
+      "type": "string",
+      "description": "Versión de la plantilla que generó el resultado; debe ser exactamente 'match.v1'.",
+      "const": "match.v1"
+    },
+    "verdict": {
+      "enum": [
+        "Strong",
+        "Partial",
+        "Weak"
+      ],
+      "description": "Veredicto global del encaje: Strong, Partial o Weak."
+    },
+    "strengths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "description": "Puntos del perfil que responden a los requisitos de la oferta; hasta 10.",
+      "maxItems": 10
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "description": "Requisitos de la oferta que el perfil no cubre o cubre a medias; hasta 10.",
+      "maxItems": 10
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Etiqueta corta en kebab-case en minúsculas (p. ej. 'green-flag', 'red-flag', 'mismatch-seniority').",
+            "minLength": 1,
+            "maxLength": 50,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "message": {
+            "type": "string",
+            "description": "Mensaje breve en el idioma del perfil; no supera 500 caracteres.",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "type",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Señales adicionales del análisis (tipo + mensaje corto); hasta 10.",
+      "maxItems": 10
+    }
+  },
+  "required": [
+    "templateVersion",
+    "verdict",
+    "strengths",
+    "gaps",
+    "signals"
+  ],
+  "additionalProperties": false
+}

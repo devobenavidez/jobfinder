@@ -23,6 +23,76 @@ namespace JobFinder.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("JobFinder.Persistence.AgentBridge.AgentAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid>("ProfileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("profile_id");
+
+                    b.Property<int>("ProfileVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("profile_version");
+
+                    b.Property<string>("PromptSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("prompt_sha256")
+                        .IsFixedLength();
+
+                    b.Property<string>("RejectedReason")
+                        .HasColumnType("text")
+                        .HasColumnName("rejected_reason");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<string>("ResultJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result_json");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TemplateVersion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("template_version");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProfileId", "ProfileVersion");
+
+                    b.HasIndex("GroupId", "ProfileId", "ProfileVersion", "TemplateVersion")
+                        .IsUnique()
+                        .HasDatabaseName("ux_agent_analyses_combination");
+
+                    b.ToTable("agent_analyses", (string)null);
+                });
+
             modelBuilder.Entity("JobFinder.Persistence.Applications.Application", b =>
                 {
                     b.Property<Guid>("Id")
@@ -555,6 +625,15 @@ namespace JobFinder.Persistence.Migrations
                     b.HasKey("SourceId");
 
                     b.ToTable("source_rate_limits", (string)null);
+                });
+
+            modelBuilder.Entity("JobFinder.Persistence.AgentBridge.AgentAnalysis", b =>
+                {
+                    b.HasOne("JobFinder.Persistence.Profiles.SearchProfileVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ProfileId", "ProfileVersion")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("JobFinder.Persistence.Applications.Application", b =>

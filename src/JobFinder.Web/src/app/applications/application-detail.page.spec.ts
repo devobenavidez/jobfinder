@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ApplicationDetail } from '@api/models/application-detail';
+import { AnalysesService } from '@api/services/analyses.service';
 import { ApplicationsService } from '@api/services/applications.service';
 import { of } from 'rxjs';
 import { ApplicationDetailPage } from './application-detail.page';
@@ -16,6 +17,7 @@ async function render(detail: ApplicationDetail = application()) {
         provide: ApplicationsService,
         useValue: { getApplication: () => of(detail), deleteApplication },
       },
+      { provide: AnalysesService, useValue: { listAnalyses: () => of([]) } },
     ],
   });
   const fixture = TestBed.createComponent(ApplicationDetailPage);

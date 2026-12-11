@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using JobFinder.Modules.AgentBridge;
 using JobFinder.Modules.Jobs;
 using JobFinder.Modules.Profiles.Definition;
 using JobFinder.Modules.Tests.Infrastructure;
@@ -22,7 +23,20 @@ namespace JobFinder.Modules.Tests.Jobs;
 public sealed class JobsApiFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage.Tag).Build();
+    private readonly string _agentRoot = Path.Combine(Path.GetTempPath(), $"selrole-agent-{Guid.NewGuid():N}");
     private Factory? _factory;
+
+    /// <summary>Raíz temporal del puente al agente para este fixture (inbox + outbox).</summary>
+    public string AgentRoot => _agentRoot;
+
+    /// <summary>Carpeta del inbox en este fixture; los tests la inspeccionan para AGT-005.</summary>
+    public string AgentInboxDir => Path.Combine(_agentRoot, "inbox");
+
+    /// <summary>Carpeta del outbox; los tests la escriben para simular al agente (Fase D wacher).</summary>
+    public string AgentOutboxDir => Path.Combine(_agentRoot, "outbox");
+
+    /// <summary>Carpeta de archivados tras cancelación (AGT-009).</summary>
+    public string AgentDeletedDir => Path.Combine(_agentRoot, "archive", "deleted");
 
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero));
 
@@ -53,12 +67,26 @@ public sealed class JobsApiFixture : IAsyncLifetime
 
         Clock.Advance(TimeSpan.FromDays(3));
         Clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+
+        // Entre tests el inbox, outbox y archive/deleted se vacían (son datos del fixture).
+        foreach (string dir in new[] { AgentInboxDir, AgentOutboxDir, AgentDeletedDir })
+        {
+            if (Directory.Exists(dir))
+            {
+                foreach (string file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                {
+                    File.Delete(file);
+                }
+            }
+        }
     }
 
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync(TestContext.Current.CancellationToken);
-        _factory = new Factory(_postgres.GetConnectionString(), Clock, Sources);
+        Directory.CreateDirectory(AgentInboxDir);
+        Directory.CreateDirectory(AgentOutboxDir);
+        _factory = new Factory(_postgres.GetConnectionString(), Clock, Sources, _agentRoot);
         using (IServiceScope scope = _factory.Services.CreateScope())
         {
             await scope.ServiceProvider.GetRequiredService<JobFinderDbContext>().Database.MigrateAsync(TestContext.Current.CancellationToken);
@@ -76,9 +104,22 @@ public sealed class JobsApiFixture : IAsyncLifetime
         }
 
         await _postgres.DisposeAsync();
+
+        if (Directory.Exists(_agentRoot))
+        {
+            try
+            {
+                Directory.Delete(_agentRoot, recursive: true);
+            }
+            catch (IOException)
+            {
+                // Mejor dejarla huérfana en %TEMP% que hacer fallar el test suite.
+            }
+        }
     }
 
-    private sealed class Factory(string connectionString, TimeProvider clock, IReadOnlyList<ScriptedSource> sources) : WebApplicationFactory<Program>
+    private sealed class Factory(string connectionString, TimeProvider clock, IReadOnlyList<ScriptedSource> sources, string agentRoot)
+        : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -93,12 +134,37 @@ public sealed class JobsApiFixture : IAsyncLifetime
                 services.Remove(retirement);
                 // Igual con la revisión de estado: los tests la corren a mano (JOB_016_status_pass_…).
                 services.Remove(services.Single(d => d.ImplementationType == typeof(PostingStatusCheckService)));
+                // El watcher del puente al agente: los tests invocan AgentResultProcessor directo
+                // para no depender del FileSystemWatcher ni del PeriodicTimer.
+                services.Remove(services.Single(d => d.ImplementationType == typeof(AgentResultWatcher)));
                 services.RemoveAll<IJobSource>();
                 foreach (ScriptedSource source in sources)
                 {
                     services.AddSingleton<IJobSource>(source);
                 }
+
+                // Puente al agente: usamos esquema y plantilla del repo, pero el inbox/outbox
+                // apunta a un temp exclusivo del fixture para no ensuciar el árbol de trabajo.
+                string repoRoot = RepoRoot();
+                AgentPaths testPaths = new(
+                    InboxDir: Path.Combine(agentRoot, "inbox"),
+                    OutboxDir: Path.Combine(agentRoot, "outbox"),
+                    SchemaPath: Path.Combine(repoRoot, "agent", "schemas", "match.v1.schema.json"),
+                    TemplatePath: Path.Combine(repoRoot, "agent", "templates", "match.v1.md"));
+                services.Remove(services.Single(d => d.ServiceType == typeof(AgentPaths)));
+                services.AddSingleton(testPaths);
             });
+        }
+
+        private static string RepoRoot()
+        {
+            DirectoryInfo? dir = new(AppContext.BaseDirectory);
+            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "JobFinder.slnx")))
+            {
+                dir = dir.Parent;
+            }
+
+            return dir?.FullName ?? throw new InvalidOperationException("No se encontró la raíz del repo.");
         }
     }
 }

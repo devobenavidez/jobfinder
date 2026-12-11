@@ -782,7 +782,8 @@
         "dependencies": {
           "FluentValidation.DependencyInjectionExtensions": "[12.2.0, )",
           "JobFinder.Persistence": "[0.1.0, )",
-          "JobFinder.Sources.Abstractions": "[0.1.0, )"
+          "JobFinder.Sources.Abstractions": "[0.1.0, )",
+          "JsonSchema.Net": "[9.7.0, )"
         }
       },
       "jobfinder.persistence": {

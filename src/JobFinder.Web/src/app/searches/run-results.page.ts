@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
 import { PostingLink } from '@api/models/posting-link';
 import { RunResultItem } from '@api/models/run-result-item';
 import { SourceRunStatus } from '@api/models/source-run-status';
+import { AnalysisPanelComponent } from '../analyses/analysis-panel.component';
 import { appliedBadge } from '../applications/application-text';
 import { ApplicationsStore } from '../applications/applications.store';
 import { ExclusionsStore } from './exclusions.store';
@@ -47,7 +48,14 @@ interface Confirming {
  */
 @Component({
   selector: 'app-run-results-page',
-  imports: [RouterLink, DatePipe, MatButtonModule, MatCardModule, MatCheckboxModule],
+  imports: [
+    RouterLink,
+    DatePipe,
+    MatButtonModule,
+    MatCardModule,
+    MatCheckboxModule,
+    AnalysisPanelComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="flex flex-col gap-4">
@@ -377,6 +385,12 @@ interface Confirming {
                       </form>
                     }
                   }
+                  <app-analysis-panel
+                    [groupId]="item.groupId"
+                    [profileId]="id()"
+                    [currentProfileVersion]="store.current()?.run?.profileVersion ?? null"
+                    data-testid="analysis-panel"
+                  />
                 </mat-card-content>
               </mat-card>
             </li>

@@ -13,6 +13,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { ApplicationStatus } from '@api/models/application-status';
 import { ClosedNotice } from '@api/models/closed-notice';
+import { AnalysisPanelComponent } from '../analyses/analysis-panel.component';
 import { closedNotice, daysAgo, eventLabel, statusLabel } from './application-text';
 import { ApplicationsStore } from './applications.store';
 
@@ -22,7 +23,7 @@ import { ApplicationsStore } from './applications.store';
  */
 @Component({
   selector: 'app-application-detail-page',
-  imports: [RouterLink, DatePipe, MatButtonModule],
+  imports: [RouterLink, DatePipe, MatButtonModule, AnalysisPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="flex flex-col gap-4">
@@ -115,6 +116,17 @@ import { ApplicationsStore } from './applications.store';
                 Salario: {{ s.min ?? '?' }}–{{ s.max ?? '?' }} {{ s.currency }}
               </p>
             }
+          </div>
+        }
+
+        @if (a.groupId && a.summary.profileId) {
+          <div class="rounded-md border border-border bg-surface p-3">
+            <h3 class="text-sm font-semibold text-fg-secondary">Análisis con tu agente</h3>
+            <app-analysis-panel
+              [groupId]="a.groupId"
+              [profileId]="a.summary.profileId"
+              data-testid="analysis-panel"
+            />
           </div>
         }
 
