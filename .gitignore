@@ -12,6 +12,8 @@ dist/
 # Intercambio con el agente (contiene CV y ofertas)
 agent/inbox/
 agent/outbox/
+agent/archive/
+agent/rejected/
 
 # Local
 .env
